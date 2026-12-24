@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Photo Sliding Puzzle</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background: #0f172a;
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .container {
+      background: #1e293b;
+      padding: 24px;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+      width: 100%;
+      max-width: 420px;
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      margin-bottom: 14px;
+      color: #38bdf8;
+    }
+
+    .upload-row {
+      margin-bottom: 14px;
+    }
+
+    .upload-label {
+      display: inline-block;
+      background: #0284c7;
+      color: #fff;
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .upload-label:hover {
+      background: #0369a1;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      background: #0f172a;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+    }
+
+    .stats span {
+      font-weight: bold;
+      color: #38bdf8;
+    }
+
+    .board {
+      display: grid;
+      gap: 4px;
+      background: #0f172a;
+      padding: 8px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+    }
+
+    .tile {
+      position: relative;
+      border-radius: 6px;
+      cursor: pointer;
+      user-select: none;
+      background-color: #334155;
+      background-repeat: no-repeat;
+      overflow: hidden;
+      transition: transform 0.1s ease;
+    }
+
+    .tile:active {
+      transform: scale(0.96);
+    }
+
+    .tile.empty {
+      background: #0f172a;
+      cursor: default;
+    }
+
+    .tile-number {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      background: rgba(15, 23, 42, 0.72);
+      color: #f8fafc;
+      font-size: 0.75rem;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    button {
+      background: #38bdf8;
+      color: #0f172a;
+      border: none;
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #7dd3fc;
+    }
+
+    button.secondary {
+      background: #334155;
+      color: #f8fafc;
+    }
+
+    button.secondary:hover {
+      background: #475569;
+    }
+
+    .message {
+      margin-top: 12px;
+      font-size: 0.95rem;
+      font-weight: bold;
+      color: #4ade80;
+      min-height: 22px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Photo Sliding Puzzle</h1>
+
+    <div class="upload-row">
+      <label class="upload-label" for="photoInput">Pilih Foto dari PC</label>
+      <input type="file" id="photoInput" accept="image/*" />
+    </div>
+
+    <div class="stats">
+      <div>Langkah: <span id="moves">0</span></div>
+      <div>Waktu: <span id="timer">00:00</span></div>
+    </div>
+
+    <div id="board" class="board"></div>
+
+    <div class="controls">
+      <button onclick="shuffleAndStart()">Acak Ulang</button>
+      <button class="secondary" onclick="setSize(3)">3x3</button>
+      <button class="secondary" onclick="setSize(4)">4x4</button>
+      <button class="secondary" onclick="toggleNumbers()">Nomor: ON/OFF</button>
+    </div>
+
+    <div id="message" class="message"></div>
+  </div>
+
+  <script>
+    let size = 3;
+    let tiles = [];
+    let moves = 0;
+    let seconds = 0;
+    let timerInterval = null;
+    let gameStarted = false;
+    let isSolved = false;
+    let showNumbers = true;
+
+    // Gambar bawaan (SVG data URL) sebelum user upload foto sendiri
+    let imageUrl = "data:image/svg+xml;utf8," + encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="600" height="600">
+        <defs>
+          <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#0ea5e9"/>
+            <stop offset="50%" stop-color="#6366f1"/>
+            <stop offset="100%" stop-color="#ec4899"/>
+          </linearGradient>
+        </defs>
+        <rect width="600" height="600" fill="url(#g)"/>
+        <circle cx="300" cy="300" r="170" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="18"/>
+        <text x="300" y="325" font-size="84" text-anchor="middle" fill="white" font-family="Arial">PUZZLE</text>
+      </svg>
+    `);
+
+    const boardEl = document.getElementById('board');
+    const movesEl = document.getElementById('moves');
+    const timerEl = document.getElementById('timer');
+    const messageEl = document.getElementById('message');
+    const photoInput = document.getElementById('photoInput');
+
+    photoInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (imageUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(imageUrl);
+      }
+      imageUrl = URL.createObjectURL(file);
+      shuffleAndStart();
+    });
+
+    function toggleNumbers() {
+      showNumbers = !showNumbers;
+      renderBoard();
+    }
+
+    function setSize(newSize) {
+      size = newSize;
+      shuffleAndStart();
+    }
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return ${m}:${s};
+    }
+
+    function startTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        seconds++;
+        timerEl.textContent = formatTime(seconds);
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function createSolvedTiles() {
+      const arr = [];
+      for (let i = 1; i < size * size; i++) arr.push(i);
+      arr.push(0);
+      return arr;
+    }
+
+    function getNeighbors(index) {
+      const neighbors = [];
+      const row = Math.floor(index / size);
+      const col = index % size;
+      if (row > 0) neighbors.push(index - size);
+      if (row < size - 1) neighbors.push(index + size);
+      if (col > 0) neighbors.push(index - 1);
+      if (col < size - 1) neighbors.push(index + 1);
+      return neighbors;
+    }
+
+    function shuffleAndStart() {
+      tiles = createSolvedTiles();
+      let emptyIndex = tiles.indexOf(0);
+      let prevIndex = -1;
+      const steps = size === 3 ? 120 : 250;
+
+      for (let i = 0; i < steps; i++) {
+        const neighbors = getNeighbors(emptyIndex).filter(n => n !== prevIndex);
+        const next = neighbors[Math.floor(Math.random() * neighbors.length)];
+        [tiles[emptyIndex], tiles[next]] = [tiles[next], tiles[emptyIndex]];
+        prevIndex = emptyIndex;
+        emptyIndex = next;
+      }
+
+      moves = 0;
+      seconds = 0;
+      gameStarted = false;
+      isSolved = false;
+      stopTimer();
+      movesEl.textContent = '0';
+      timerEl.textContent = '00:00';
+      messageEl.textContent = '';
+      renderBoard();
+    }
+
+    function renderBoard() {
+      boardEl.style.gridTemplateColumns = repeat(${size}, 1fr);
+      boardEl.innerHTML = '';
+
+      tiles.forEach((value, index) => {
+        const tileEl = document.createElement('div');
+        tileEl.classList.add('tile');
+
+        if (value === 0) {
+          tileEl.classList.add('empty');
+        } else {
+          const origIndex = value - 1;
+          const origRow = Math.floor(origIndex / size);
+          const origCol = origIndex % size;
+
+          const posX = size === 1 ? 0 : (origCol / (size - 1)) * 100;
+          const posY = size === 1 ? 0 : (origRow / (size - 1)) * 100;
+
+          tileEl.style.backgroundImage = url("${imageUrl}");
+          tileEl.style.backgroundSize = ${size * 100}% ${size * 100}%;
+          tileEl.style.backgroundPosition = ${posX}% ${posY}%;
+
+          if (showNumbers) {
+            const num = document.createElement('span');
+            num.className = 'tile-number';
+            num.textContent = value;
+            tileEl.appendChild(num);
+          }
+
+          tileEl.addEventListener('click', () => moveTile(index));
+        }
+
+        boardEl.appendChild(tileEl);
+      });
+    }
+
+    function moveTile(index) {
+      if (isSolved) return;
+      const emptyIndex = tiles.indexOf(0);
+      if (getNeighbors(emptyIndex).includes(index)) {
+        if (!gameStarted) {
+          gameStarted = true;
+          startTimer();
+        }
+        [tiles[emptyIndex], tiles[index]] = [tiles[index], tiles[emptyIndex]];
+        moves++;
+        movesEl.textContent = moves;
+        renderBoard();
+        checkWin();
+      }
+    }
+
+    function checkWin() {
+      for (let i = 0; i < tiles.length - 1; i++) {
+        if (tiles[i] !== i + 1) return;
+      }
+      isSolved = true;
+      stopTimer();
+      messageEl.textContent = Mantap! Selesai dalam ${moves} langkah (${formatTime(seconds)})!;
+    }
+
+    shuffleAndStart();
+  </script>
+</body>
+</html>
