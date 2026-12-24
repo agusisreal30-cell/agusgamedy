@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Photo Sliding Puzzle</title>
+<title>Photo Sliding Puzzle - Co-op</title>
 
 <style>
 * {
@@ -36,7 +36,45 @@ body {
 h1 {
   color: #38bdf8;
   font-size: 1.5rem;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
+}
+
+.coop-box {
+  background: #0f172a;
+  padding: 12px;
+  border-radius: 12px;
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.coop-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.coop-row input {
+  flex: 1 1 140px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid #334155;
+  background: #1e293b;
+  color: #f8fafc;
+  text-transform: uppercase;
+  font-weight: bold;
+  letter-spacing: 1px;
+}
+
+.status-text {
+  font-size: 0.85rem;
+  color: #94a3b8;
+}
+
+.status-text.ok {
+  color: #4ade80;
 }
 
 .upload-row {
@@ -245,7 +283,16 @@ button.secondary.active {
 
 <div class="container">
 
-<h1>Photo Sliding Puzzle</h1>
+<h1>Photo Sliding Puzzle (Co-op)</h1>
+
+<div class="coop-box">
+  <div class="coop-row">
+    <button onclick="createRoom()">Buat Room Mabar</button>
+    <input id="roomInput" type="text" maxlength="10" placeholder="Kode room (cth: PUZ-A1B2)">
+    <button class="secondary" onclick="joinRoom()">Gabung</button>
+  </div>
+  <div id="coopStatus" class="status-text">Mode Solo — buat room untuk kerja sama di 1 papan</div>
+</div>
 
 <div class="upload-row">
   <label class="upload-label" for="photoInput">
@@ -264,11 +311,11 @@ button.secondary.active {
 <div id="board" class="board"></div>
 
 <div class="controls">
-  <button onclick="shuffleAndStart()">Acak Ulang</button>
-  <button class="secondary size-btn active" data-size="3" onclick="setSize(3)">3x3</button>
-  <button class="secondary size-btn" data-size="4" onclick="setSize(4)">4x4</button>
-  <button class="secondary size-btn" data-size="8" onclick="setSize(8)">8x8</button>
-  <button class="secondary size-btn" data-size="16" onclick="setSize(16)">16x16</button>
+  <button onclick="shuffleAndStart(true)">Acak Ulang</button>
+  <button class="secondary size-btn active" data-size="3" onclick="setSize(3, true)">3x3</button>
+  <button class="secondary size-btn" data-size="4" onclick="setSize(4, true)">4x4</button>
+  <button class="secondary size-btn" data-size="8" onclick="setSize(8, true)">8x8</button>
+  <button class="secondary size-btn" data-size="16" onclick="setSize(16, true)">16x16</button>
   <button class="secondary" onclick="toggleNumbers()">Nomor ON/OFF</button>
 </div>
 
@@ -276,6 +323,7 @@ button.secondary.active {
 
 </div>
 
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 'use strict';
 
@@ -288,6 +336,11 @@ let gameStarted = false;
 let isSolved = false;
 let showNumbers = true;
 
+let peer = null;
+let connections = [];
+let isHost = false;
+let roomCode = '';
+
 let imageUrl = "";
 
 const boardEl = document.getElementById('board');
@@ -296,6 +349,8 @@ const timerEl = document.getElementById('timer');
 const messageEl = document.getElementById('message');
 const photoInput = document.getElementById('photoInput');
 const previewEl = document.getElementById('preview');
+const roomInputEl = document.getElementById('roomInput');
+const coopStatusEl = document.getElementById('coopStatus');
 
 // Gambar bawaan
 imageUrl = "data:image/svg+xml;charset=UTF-8," +
@@ -314,8 +369,188 @@ encodeURIComponent(`
 </svg>
 `);
 
+// --- CO-OP (PEERJS) ---
+function randomRoomCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let out = 'PUZ-';
+  for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
+  return out;
+}
+
+function resetPeer() {
+  connections.forEach(c => c.close());
+  connections = [];
+  if (peer) {
+    peer.destroy();
+    peer = null;
+  }
+}
+
+function setCoopStatus(text, ok = false) {
+  coopStatusEl.textContent = text;
+  coopStatusEl.className = ok ? 'status-text ok' : 'status-text';
+}
+
+function broadcast(payload, excludePeerId = null) {
+  connections.forEach(conn => {
+    if (conn.open && conn.peer !== excludePeerId) {
+      conn.send(payload);
+    }
+  });
+}
+
+function attachConnListeners(conn) {
+  conn.on('open', () => {
+    if (!connections.some(c => c.peer === conn.peer)) {
+      connections.push(conn);
+    }
+    setCoopStatus(`Terhubung di room ${roomCode} (${connections.length + 1} pemain)`, true);
+
+    if (isHost) {
+      conn.send({
+        type: 'sync_full',
+        size,
+        tiles,
+        moves,
+        seconds,
+        gameStarted,
+        isSolved,
+        imageUrl
+      });
+    }
+  });
+
+  conn.on('data', data => {
+    if (!data || !data.type) return;
+
+    if (data.type === 'sync_full') {
+      size = data.size;
+      tiles = data.tiles;
+      moves = data.moves;
+      seconds = data.seconds;
+      gameStarted = data.gameStarted;
+      isSolved = data.isSolved;
+      if (data.imageUrl) {
+        imageUrl = data.imageUrl;
+        previewEl.src = imageUrl;
+        previewEl.style.display = 'block';
+      }
+      updateSizeButtons();
+      movesEl.textContent = moves;
+      timerEl.textContent = formatTime(seconds);
+      if (gameStarted && !isSolved) startTimer();
+      else stopTimer();
+      renderBoard();
+      return;
+    }
+
+    if (data.type === 'move') {
+      applyMove(data.index, false);
+      if (isHost) broadcast(data, conn.peer);
+      return;
+    }
+
+    if (data.type === 'reset') {
+      size = data.size;
+      tiles = data.tiles;
+      moves = 0;
+      seconds = 0;
+      gameStarted = false;
+      isSolved = false;
+      stopTimer();
+      updateSizeButtons();
+      movesEl.textContent = '0';
+      timerEl.textContent = '00:00';
+      messageEl.textContent = '';
+      renderBoard();
+      if (isHost) broadcast(data, conn.peer);
+      return;
+    }
+
+    if (data.type === 'photo') {
+      imageUrl = data.imageUrl;
+      previewEl.src = imageUrl;
+      previewEl.style.display = 'block';
+      messageEl.textContent = 'Foto co-op diperbarui oleh teman.';
+      renderBoard();
+      if (isHost) broadcast(data, conn.peer);
+    }
+  });
+
+  conn.on('close', () => {
+    connections = connections.filter(c => c.peer !== conn.peer);
+    setCoopStatus(
+      connections.length ? `Terhubung di room ${roomCode}` : `Menunggu teman di room ${roomCode}...`,
+      connections.length > 0
+    );
+  });
+}
+
+function createRoom() {
+  resetPeer();
+  isHost = true;
+  roomCode = randomRoomCode();
+  roomInputEl.value = roomCode;
+  setCoopStatus(`Membuat room ${roomCode}...`);
+
+  peer = new Peer(roomCode);
+  peer.on('open', () => {
+    setCoopStatus(`Room aktif: ${roomCode} — bagikan kode ini ke teman`, true);
+  });
+  peer.on('connection', conn => {
+    attachConnListeners(conn);
+  });
+  peer.on('error', err => {
+    setCoopStatus(`Gagal buat room: ${err.type || 'coba lagi'}`);
+  });
+}
+
+function joinRoom() {
+  const code = roomInputEl.value.trim().toUpperCase();
+  if (!code) {
+    setCoopStatus('Masukkan kode room dulu.');
+    return;
+  }
+  resetPeer();
+  isHost = false;
+  roomCode = code;
+  setCoopStatus(`Menghubungkan ke ${roomCode}...`);
+
+  peer = new Peer();
+  peer.on('open', () => {
+    const conn = peer.connect(roomCode, { reliable: true });
+    attachConnListeners(conn);
+  });
+  peer.on('error', err => {
+    setCoopStatus(`Gagal gabung: ${err.type || 'kode tidak ditemukan'}`);
+  });
+}
+
+// Kompres foto agar aman dikirim lewat WebRTC
+function compressImageFile(file, maxDim = 600, quality = 0.72) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
 // UPLOAD FOTO
-photoInput.addEventListener('change', function(event) {
+photoInput.addEventListener('change', async function(event) {
   const file = event.target.files[0];
   if (!file) return;
 
@@ -324,33 +559,18 @@ photoInput.addEventListener('change', function(event) {
     return;
   }
 
-  messageEl.textContent = 'Memuat foto...';
+  messageEl.textContent = 'Memuat & mengompres foto...';
 
-  const reader = new FileReader();
-
-  reader.onload = function() {
-    const testImage = new Image();
-
-    testImage.onload = function() {
-      imageUrl = reader.result;
-      previewEl.src = imageUrl;
-      previewEl.style.display = 'block';
-      shuffleAndStart();
-      messageEl.textContent = 'Foto berhasil dimuat! Selamat bermain.';
-    };
-
-    testImage.onerror = function() {
-      messageEl.textContent = 'Gagal memuat gambar!';
-    };
-
-    testImage.src = reader.result;
-  };
-
-  reader.onerror = function() {
-    messageEl.textContent = 'Gagal membaca file!';
-  };
-
-  reader.readAsDataURL(file);
+  try {
+    imageUrl = await compressImageFile(file);
+    previewEl.src = imageUrl;
+    previewEl.style.display = 'block';
+    shuffleAndStart(true);
+    broadcast({ type: 'photo', imageUrl });
+    messageEl.textContent = 'Foto berhasil dimuat! Selamat kerja sama.';
+  } catch {
+    messageEl.textContent = 'Gagal memuat gambar!';
+  }
 });
 
 // TIMER
@@ -376,27 +596,25 @@ function stopTimer() {
 }
 
 // UKURAN PUZZLE
-function setSize(newSize) {
-  size = newSize;
-
+function updateSizeButtons() {
   document.querySelectorAll('.size-btn').forEach(btn => {
     btn.classList.toggle('active', Number(btn.dataset.size) === size);
   });
-
-  shuffleAndStart();
 }
 
-// MEMBUAT PUZZLE
+function setSize(newSize, shouldBroadcast = false) {
+  size = newSize;
+  updateSizeButtons();
+  shuffleAndStart(shouldBroadcast);
+}
+
 function createSolvedTiles() {
   const arr = [];
-  for (let i = 1; i < size * size; i++) {
-    arr.push(i);
-  }
+  for (let i = 1; i < size * size; i++) arr.push(i);
   arr.push(0);
   return arr;
 }
 
-// MENCARI KOTAK DI SEKITAR KOTAK KOSONG
 function getNeighbors(index) {
   const neighbors = [];
   const row = Math.floor(index / size);
@@ -411,7 +629,7 @@ function getNeighbors(index) {
 }
 
 // ACAK PUZZLE
-function shuffleAndStart() {
+function shuffleAndStart(shouldBroadcast = false) {
   tiles = createSolvedTiles();
 
   let emptyIndex = tiles.indexOf(0);
@@ -423,16 +641,9 @@ function shuffleAndStart() {
   else if (size === 16) steps = 6000;
 
   for (let i = 0; i < steps; i++) {
-    const neighbors = getNeighbors(emptyIndex)
-      .filter(n => n !== previousIndex);
-
-    const next = neighbors[
-      Math.floor(Math.random() * neighbors.length)
-    ];
-
-    [tiles[emptyIndex], tiles[next]] =
-    [tiles[next], tiles[emptyIndex]];
-
+    const neighbors = getNeighbors(emptyIndex).filter(n => n !== previousIndex);
+    const next = neighbors[Math.floor(Math.random() * neighbors.length)];
+    [tiles[emptyIndex], tiles[next]] = [tiles[next], tiles[emptyIndex]];
     previousIndex = emptyIndex;
     emptyIndex = next;
   }
@@ -443,12 +654,15 @@ function shuffleAndStart() {
   isSolved = false;
 
   stopTimer();
-
   movesEl.textContent = '0';
   timerEl.textContent = '00:00';
   messageEl.textContent = '';
 
   renderBoard();
+
+  if (shouldBroadcast) {
+    broadcast({ type: 'reset', size, tiles });
+  }
 }
 
 // MENAMPILKAN PUZZLE
@@ -485,7 +699,7 @@ function renderBoard() {
       }
 
       tileEl.addEventListener('click', function() {
-        moveTile(index);
+        applyMove(index, true);
       });
     }
 
@@ -496,43 +710,39 @@ function renderBoard() {
 }
 
 // MEMINDAHKAN KOTAK
-function moveTile(index) {
+function applyMove(index, shouldBroadcast) {
   if (isSolved) return;
 
   const emptyIndex = tiles.indexOf(0);
-
-  if (!getNeighbors(emptyIndex).includes(index)) {
-    return;
-  }
+  if (!getNeighbors(emptyIndex).includes(index)) return;
 
   if (!gameStarted) {
     gameStarted = true;
     startTimer();
   }
 
-  [tiles[emptyIndex], tiles[index]] =
-  [tiles[index], tiles[emptyIndex]];
-
+  [tiles[emptyIndex], tiles[index]] = [tiles[index], tiles[emptyIndex]];
   moves++;
   movesEl.textContent = moves;
 
   renderBoard();
   checkWin();
+
+  if (shouldBroadcast) {
+    broadcast({ type: 'move', index });
+  }
 }
 
 // CEK KEMENANGAN
 function checkWin() {
   for (let i = 0; i < tiles.length - 1; i++) {
-    if (tiles[i] !== i + 1) {
-      return;
-    }
+    if (tiles[i] !== i + 1) return;
   }
 
   isSolved = true;
   stopTimer();
-
   messageEl.textContent =
-    `🎉 Mantap! Selesai dalam ${moves} langkah (${formatTime(seconds)})!`;
+    `🎉 Mantap! Selesai bareng dalam ${moves} langkah (${formatTime(seconds)})!`;
 }
 
 // MENAMPILKAN / MENYEMBUNYIKAN NOMOR
@@ -542,7 +752,7 @@ function toggleNumbers() {
 }
 
 // MULAI GAME
-shuffleAndStart();
+shuffleAndStart(false);
 </script>
 
 </body>
