@@ -216,19 +216,41 @@
     const messageEl = document.getElementById('message');
     const photoInput = document.getElementById('photoInput');
 
-    photoInput.addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      if (imageUrl.startsWith('blob:')) {
-        URL.revokeObjectURL(imageUrl);
-      }
-      imageUrl = URL.createObjectURL(file);
-      shuffleAndStart();
-    });
+   
+photoInput.addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
 
-    function toggleNumbers() {
-      showNumbers = !showNumbers;
-      renderBoard();
+  if (!file.type.startsWith('image/')) {
+    messageEl.textContent = 'File harus berupa gambar!';
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = () => {
+    const testImage = new Image();
+
+    testImage.onload = () => {
+      imageUrl = reader.result;
+      shuffleAndStart();
+      messageEl.textContent = 'Foto berhasil dimuat!';
+    };
+
+    testImage.onerror = () => {
+      messageEl.textContent = 'Gagal memuat foto!';
+    };
+
+    testImage.src = reader.result;
+  };
+
+  reader.onerror = () => {
+    messageEl.textContent = 'Gagal membaca file!';
+  };
+
+  reader.readAsDataURL(file);
+});
+
     }
 
     function setSize(newSize) {
