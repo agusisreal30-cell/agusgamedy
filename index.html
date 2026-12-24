@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Photo Sliding Puzzle - Co-op</title>
+<title>Photo Sliding Puzzle - Co-op & Scatter</title>
 
 <style>
 * {
@@ -16,11 +16,32 @@
 body {
   background: #0f172a;
   color: #f8fafc;
-  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+
+.tile, button, .upload-label, .hud-toggle, .piece {
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+button, .upload-label, .hud-toggle {
+  touch-action: manipulation;
+}
+
+/* --- MODE GRID (DEFAULT) --- */
+.grid-shell {
+  min-height: 100dvh;
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 20px;
+  padding: 16px;
+}
+
+body.mode-scatter .grid-shell {
+  display: none;
 }
 
 .container {
@@ -28,14 +49,14 @@ body {
   padding: 20px;
   border-radius: 16px;
   width: 100%;
-  max-width: 520px;
+  max-width: 540px;
   text-align: center;
   box-shadow: 0 10px 30px #0006;
 }
 
 h1 {
   color: #38bdf8;
-  font-size: 1.5rem;
+  font-size: 1.45rem;
   margin-bottom: 14px;
 }
 
@@ -57,7 +78,7 @@ h1 {
 }
 
 .coop-row input {
-  flex: 1 1 140px;
+  flex: 1 1 130px;
   padding: 9px 12px;
   border-radius: 8px;
   border: 1px solid #334155;
@@ -78,14 +99,14 @@ h1 {
 }
 
 .upload-row {
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .upload-label {
   display: inline-block;
   background: #0284c7;
   color: white;
-  padding: 12px 18px;
+  padding: 11px 16px;
   border-radius: 8px;
   cursor: pointer;
   font-weight: bold;
@@ -103,9 +124,10 @@ h1 {
   display: flex;
   justify-content: space-between;
   background: #0f172a;
-  padding: 12px;
+  padding: 11px 14px;
   border-radius: 10px;
   margin-bottom: 14px;
+  font-size: 0.95rem;
 }
 
 .stats span {
@@ -119,7 +141,7 @@ h1 {
   background: #0f172a;
   padding: 6px;
   border-radius: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
   width: 100%;
   aspect-ratio: 1 / 1;
 }
@@ -157,40 +179,13 @@ h1 {
   pointer-events: none;
 }
 
-.board.size-8 {
-  gap: 2px;
-}
-.board.size-8 .tile {
-  border-radius: 2px;
-}
-.board.size-8 .tile-number {
-  font-size: 9px;
-  padding: 1px 3px;
-  top: 1px;
-  left: 1px;
-}
+.board.size-8 { gap: 2px; }
+.board.size-8 .tile { border-radius: 2px; }
+.board.size-8 .tile-number { font-size: 9px; padding: 1px 3px; top: 1px; left: 1px; }
 
-.board.size-16 {
-  gap: 1px;
-  padding: 4px;
-}
-.board.size-16 .tile {
-  border-radius: 1px;
-}
-.board.size-16 .tile-number {
-  font-size: 6px;
-  padding: 1px;
-  top: 0;
-  left: 0;
-  background: #0f172a99;
-}
-
-.tile, button, .upload-label {
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-  user-select: none;
-  -webkit-user-select: none;
-}
+.board.size-16 { gap: 1px; padding: 4px; }
+.board.size-16 .tile { border-radius: 1px; }
+.board.size-16 .tile-number { font-size: 6px; padding: 1px; top: 0; left: 0; background: #0f172a99; }
 
 .controls {
   display: flex;
@@ -203,33 +198,30 @@ button {
   background: #38bdf8;
   color: #0f172a;
   border: none;
-  padding: 10px 14px;
+  padding: 10px 13px;
   border-radius: 8px;
   font-weight: bold;
   cursor: pointer;
 }
 
-button:hover {
-  background: #7dd3fc;
-}
+button:hover { background: #7dd3fc; }
 
 button.secondary {
   background: #334155;
   color: white;
 }
 
-button.secondary:hover {
-  background: #475569;
-}
+button.secondary:hover { background: #475569; }
 
-button.secondary.active {
+button.secondary.active, button.mode-btn.active {
   background: #0284c7;
+  color: white;
   outline: 2px solid #38bdf8;
 }
 
 .message {
-  margin-top: 14px;
-  min-height: 24px;
+  margin-top: 12px;
+  min-height: 22px;
   color: #4ade80;
   font-weight: bold;
   overflow-wrap: anywhere;
@@ -237,98 +229,194 @@ button.secondary.active {
 
 .preview {
   width: 100%;
-  max-height: 180px;
+  max-height: 150px;
   object-fit: contain;
   margin-bottom: 12px;
   border-radius: 8px;
   display: none;
 }
 
+/* --- MODE SCATTER FULL-SCREEN --- */
+.scatter-stage {
+  display: none;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%);
+  z-index: 10;
+}
+
+body.mode-scatter .scatter-stage {
+  display: block;
+}
+
+.scatter-ghost {
+  position: absolute;
+  border: 2px dashed #38bdf888;
+  border-radius: 10px;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  opacity: 0.22;
+  pointer-events: none;
+}
+
+.piece {
+  position: absolute;
+  background-repeat: no-repeat;
+  border-radius: 6px;
+  box-shadow: 0 8px 20px #0008;
+  cursor: grab;
+  will-change: transform;
+}
+
+.piece.dragging {
+  cursor: grabbing;
+  box-shadow: 0 14px 28px #000b;
+}
+
+.piece.locked {
+  box-shadow: none;
+  outline: 1px solid #4ade80cc;
+  cursor: default;
+}
+
+.piece-number {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  background: #0f172acc;
+  color: #fff;
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: bold;
+  pointer-events: none;
+}
+
+.hud-toggle {
+  display: none;
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 30;
+  box-shadow: 0 6px 18px #0008;
+}
+
+body.mode-scatter .hud-toggle {
+  display: inline-block;
+}
+
+.scatter-hud {
+  display: none;
+  position: fixed;
+  top: 58px;
+  left: 12px;
+  right: 12px;
+  max-width: 440px;
+  max-height: calc(100dvh - 76px);
+  overflow-y: auto;
+  background: #1e293bf2;
+  backdrop-filter: blur(8px);
+  padding: 14px;
+  border-radius: 14px;
+  z-index: 25;
+  box-shadow: 0 12px 32px #0009;
+}
+
+body.mode-scatter .scatter-hud.open {
+  display: block;
+}
+
+.scatter-badge {
+  display: none;
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 20;
+  background: #0f172ad9;
+  border: 1px solid #334155;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  font-weight: bold;
+  color: #38bdf8;
+}
+
+body.mode-scatter .scatter-badge {
+  display: block;
+}
+
 @media (max-width: 480px) {
-  body {
-    padding: 10px;
-  }
-
-  .container {
-    padding: 14px;
-    border-radius: 12px;
-  }
-
-  h1 {
-    font-size: 1.25rem;
-    margin-bottom: 12px;
-  }
-
-  .upload-label {
-    padding: 10px 14px;
-    font-size: 0.9rem;
-    width: 100%;
-  }
-
-  .stats {
-    padding: 10px;
-    font-size: 0.9rem;
-  }
-
-  button {
-    padding: 9px 12px;
-    font-size: 0.85rem;
-    flex: 1 1 auto;
-  }
+  .grid-shell { padding: 10px; }
+  .container { padding: 14px; border-radius: 12px; }
+  h1 { font-size: 1.25rem; margin-bottom: 10px; }
+  .upload-label { width: 100%; padding: 10px 12px; font-size: 0.9rem; }
+  button { padding: 9px 11px; font-size: 0.85rem; flex: 1 1 auto; }
 }
 </style>
 </head>
 
 <body>
 
-<div class="container">
+<div class="grid-shell">
+  <div class="container" id="mainCard">
+    <h1>Photo Sliding Puzzle</h1>
 
-<h1>Photo Sliding Puzzle (Co-op)</h1>
+    <div class="coop-box">
+      <div class="coop-row">
+        <button onclick="createRoom()">Buat Room</button>
+        <input id="roomInput" type="text" maxlength="10" placeholder="Kode (PUZ-A1B2)">
+        <button class="secondary" onclick="joinRoom()">Gabung</button>
+      </div>
+      <div id="coopStatus" class="status-text">Mode Solo — buat room untuk kerja sama di 1 papan</div>
+    </div>
 
-<div class="coop-box">
-  <div class="coop-row">
-    <button onclick="createRoom()">Buat Room Mabar</button>
-    <input id="roomInput" type="text" maxlength="10" placeholder="Kode room (cth: PUZ-A1B2)">
-    <button class="secondary" onclick="joinRoom()">Gabung</button>
+    <div class="upload-row">
+      <label class="upload-label" for="photoInput">📷 Pilih Foto dari Galeri / PC</label>
+      <input type="file" id="photoInput" accept="image/*">
+    </div>
+
+    <img id="preview" class="preview" alt="Preview foto">
+
+    <div class="stats">
+      <div>Langkah: <span id="moves">0</span></div>
+      <div>Waktu: <span id="timer">00:00</span></div>
+      <div>Terkunci: <span id="lockedCount">-</span></div>
+    </div>
+
+    <div id="board" class="board"></div>
+
+    <div class="controls" id="controlsSlot">
+      <button onclick="shuffleAndStart(true)">Acak Ulang</button>
+      <button class="mode-btn active" data-mode="grid" onclick="setGameMode('grid', true)">Mode Geser</button>
+      <button class="mode-btn" data-mode="scatter" onclick="setGameMode('scatter', true)">Mode Sebar</button>
+      <button class="secondary size-btn active" data-size="3" onclick="setSize(3, true)">3x3</button>
+      <button class="secondary size-btn" data-size="4" onclick="setSize(4, true)">4x4</button>
+      <button class="secondary size-btn" data-size="8" onclick="setSize(8, true)">8x8</button>
+      <button class="secondary size-btn" data-size="16" onclick="setSize(16, true)">16x16</button>
+      <button class="secondary" onclick="toggleNumbers()">Nomor ON/OFF</button>
+    </div>
+
+    <div id="message" class="message"></div>
   </div>
-  <div id="coopStatus" class="status-text">Mode Solo — buat room untuk kerja sama di 1 papan</div>
 </div>
 
-<div class="upload-row">
-  <label class="upload-label" for="photoInput">
-    📷 Pilih Foto dari Galeri / PC
-  </label>
-  <input type="file" id="photoInput" accept="image/*">
-</div>
-
-<img id="preview" class="preview" alt="Preview foto">
-
-<div class="stats">
-  <div>Langkah: <span id="moves">0</span></div>
-  <div>Waktu: <span id="timer">00:00</span></div>
-</div>
-
-<div id="board" class="board"></div>
-
-<div class="controls">
-  <button onclick="shuffleAndStart(true)">Acak Ulang</button>
-  <button class="secondary size-btn active" data-size="3" onclick="setSize(3, true)">3x3</button>
-  <button class="secondary size-btn" data-size="4" onclick="setSize(4, true)">4x4</button>
-  <button class="secondary size-btn" data-size="8" onclick="setSize(8, true)">8x8</button>
-  <button class="secondary size-btn" data-size="16" onclick="setSize(16, true)">16x16</button>
-  <button class="secondary" onclick="toggleNumbers()">Nomor ON/OFF</button>
-</div>
-
-<div id="message" class="message"></div>
-
-</div>
+<!-- ARENA FULL-SCREEN SCATTER -->
+<div id="scatterStage" class="scatter-stage"></div>
+<div id="scatterBadge" class="scatter-badge">0 / 0</div>
+<button id="toggleHudBtn" class="hud-toggle" onclick="toggleScatterHud()">☰ Kontrol</button>
+<div id="scatterHud" class="scatter-hud"></div>
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 'use strict';
 
+let gameMode = 'grid'; // 'grid' | 'scatter'
 let size = 3;
 let tiles = [];
+let scatterPiecesData = []; // { id, nx, ny, locked }
 let moves = 0;
 let seconds = 0;
 let timerInterval = null;
@@ -341,20 +429,22 @@ let connections = [];
 let isHost = false;
 let roomCode = '';
 
-let imageUrl = "";
-
 const boardEl = document.getElementById('board');
+const scatterStageEl = document.getElementById('scatterStage');
+const scatterHudEl = document.getElementById('scatterHud');
+const scatterBadgeEl = document.getElementById('scatterBadge');
+const mainCardEl = document.getElementById('mainCard');
+const controlsSlotEl = document.getElementById('controlsSlot');
 const movesEl = document.getElementById('moves');
 const timerEl = document.getElementById('timer');
+const lockedCountEl = document.getElementById('lockedCount');
 const messageEl = document.getElementById('message');
 const photoInput = document.getElementById('photoInput');
 const previewEl = document.getElementById('preview');
 const roomInputEl = document.getElementById('roomInput');
 const coopStatusEl = document.getElementById('coopStatus');
 
-// Gambar bawaan
-imageUrl = "data:image/svg+xml;charset=UTF-8," +
-encodeURIComponent(`
+let imageUrl = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(`
 <svg xmlns="http://www.w3.org/2000/svg" width="600" height="600">
 <defs>
 <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
@@ -369,6 +459,33 @@ encodeURIComponent(`
 </svg>
 `);
 
+// --- HUD DRAWER UNTUK MODE SCATTER ---
+function toggleScatterHud() {
+  scatterHudEl.classList.toggle('open');
+  if (scatterHudEl.classList.contains('open')) {
+    scatterHudEl.appendChild(document.getElementById('coopStatus').parentElement);
+    scatterHudEl.appendChild(document.querySelector('.upload-row'));
+    scatterHudEl.appendChild(document.querySelector('.stats'));
+    scatterHudEl.appendChild(controlsSlotEl);
+    scatterHudEl.appendChild(messageEl);
+  } else {
+    restoreHudToCard();
+  }
+}
+
+function restoreHudToCard() {
+  const coopBox = document.querySelector('.coop-box');
+  const uploadRow = document.querySelector('.upload-row');
+  const stats = document.querySelector('.stats');
+  const h1 = mainCardEl.querySelector('h1');
+  h1.after(coopBox);
+  coopBox.after(uploadRow);
+  uploadRow.after(stats);
+  stats.after(boardEl);
+  boardEl.after(controlsSlotEl);
+  controlsSlotEl.after(messageEl);
+}
+
 // --- CO-OP (PEERJS) ---
 function randomRoomCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -380,10 +497,7 @@ function randomRoomCode() {
 function resetPeer() {
   connections.forEach(c => c.close());
   connections = [];
-  if (peer) {
-    peer.destroy();
-    peer = null;
-  }
+  if (peer) { peer.destroy(); peer = null; }
 }
 
 function setCoopStatus(text, ok = false) {
@@ -393,29 +507,19 @@ function setCoopStatus(text, ok = false) {
 
 function broadcast(payload, excludePeerId = null) {
   connections.forEach(conn => {
-    if (conn.open && conn.peer !== excludePeerId) {
-      conn.send(payload);
-    }
+    if (conn.open && conn.peer !== excludePeerId) conn.send(payload);
   });
 }
 
 function attachConnListeners(conn) {
   conn.on('open', () => {
-    if (!connections.some(c => c.peer === conn.peer)) {
-      connections.push(conn);
-    }
+    if (!connections.some(c => c.peer === conn.peer)) connections.push(conn);
     setCoopStatus(`Terhubung di room ${roomCode} (${connections.length + 1} pemain)`, true);
-
     if (isHost) {
       conn.send({
         type: 'sync_full',
-        size,
-        tiles,
-        moves,
-        seconds,
-        gameStarted,
-        isSolved,
-        imageUrl
+        gameMode, size, tiles, scatterPiecesData,
+        moves, seconds, gameStarted, isSolved, imageUrl
       });
     }
   });
@@ -424,8 +528,10 @@ function attachConnListeners(conn) {
     if (!data || !data.type) return;
 
     if (data.type === 'sync_full') {
+      gameMode = data.gameMode || 'grid';
       size = data.size;
-      tiles = data.tiles;
+      tiles = data.tiles || [];
+      scatterPiecesData = data.scatterPiecesData || [];
       moves = data.moves;
       seconds = data.seconds;
       gameStarted = data.gameStarted;
@@ -435,12 +541,18 @@ function attachConnListeners(conn) {
         previewEl.src = imageUrl;
         previewEl.style.display = 'block';
       }
-      updateSizeButtons();
+      syncModeClass();
+      updateButtons();
       movesEl.textContent = moves;
       timerEl.textContent = formatTime(seconds);
-      if (gameStarted && !isSolved) startTimer();
-      else stopTimer();
-      renderBoard();
+      if (gameStarted && !isSolved) startTimer(); else stopTimer();
+      renderCurrentMode();
+      return;
+    }
+
+    if (data.type === 'mode') {
+      setGameMode(data.gameMode, false);
+      if (isHost) broadcast(data, conn.peer);
       return;
     }
 
@@ -450,19 +562,35 @@ function attachConnListeners(conn) {
       return;
     }
 
+    if (data.type === 'scatter_piece') {
+      const p = scatterPiecesData.find(item => item.id === data.id);
+      if (p) {
+        p.nx = data.nx;
+        p.ny = data.ny;
+        p.locked = data.locked;
+        if (!gameStarted && !isSolved) { gameStarted = true; startTimer(); }
+        moves++;
+        movesEl.textContent = moves;
+        renderScatterBoard();
+        checkScatterWin();
+      }
+      if (isHost) broadcast(data, conn.peer);
+      return;
+    }
+
     if (data.type === 'reset') {
+      gameMode = data.gameMode || gameMode;
       size = data.size;
-      tiles = data.tiles;
-      moves = 0;
-      seconds = 0;
-      gameStarted = false;
-      isSolved = false;
+      tiles = data.tiles || [];
+      scatterPiecesData = data.scatterPiecesData || [];
+      moves = 0; seconds = 0; gameStarted = false; isSolved = false;
       stopTimer();
-      updateSizeButtons();
+      syncModeClass();
+      updateButtons();
       movesEl.textContent = '0';
       timerEl.textContent = '00:00';
       messageEl.textContent = '';
-      renderBoard();
+      renderCurrentMode();
       if (isHost) broadcast(data, conn.peer);
       return;
     }
@@ -472,7 +600,7 @@ function attachConnListeners(conn) {
       previewEl.src = imageUrl;
       previewEl.style.display = 'block';
       messageEl.textContent = 'Foto co-op diperbarui oleh teman.';
-      renderBoard();
+      renderCurrentMode();
       if (isHost) broadcast(data, conn.peer);
     }
   });
@@ -492,41 +620,27 @@ function createRoom() {
   roomCode = randomRoomCode();
   roomInputEl.value = roomCode;
   setCoopStatus(`Membuat room ${roomCode}...`);
-
   peer = new Peer(roomCode);
-  peer.on('open', () => {
-    setCoopStatus(`Room aktif: ${roomCode} — bagikan kode ini ke teman`, true);
-  });
-  peer.on('connection', conn => {
-    attachConnListeners(conn);
-  });
-  peer.on('error', err => {
-    setCoopStatus(`Gagal buat room: ${err.type || 'coba lagi'}`);
-  });
+  peer.on('open', () => setCoopStatus(`Room aktif: ${roomCode} — bagikan kode ini ke teman`, true));
+  peer.on('connection', conn => attachConnListeners(conn));
+  peer.on('error', err => setCoopStatus(`Gagal buat room: ${err.type || 'coba lagi'}`));
 }
 
 function joinRoom() {
   const code = roomInputEl.value.trim().toUpperCase();
-  if (!code) {
-    setCoopStatus('Masukkan kode room dulu.');
-    return;
-  }
+  if (!code) { setCoopStatus('Masukkan kode room dulu.'); return; }
   resetPeer();
   isHost = false;
   roomCode = code;
   setCoopStatus(`Menghubungkan ke ${roomCode}...`);
-
   peer = new Peer();
   peer.on('open', () => {
     const conn = peer.connect(roomCode, { reliable: true });
     attachConnListeners(conn);
   });
-  peer.on('error', err => {
-    setCoopStatus(`Gagal gabung: ${err.type || 'kode tidak ditemukan'}`);
-  });
+  peer.on('error', err => setCoopStatus(`Gagal gabung: ${err.type || 'kode tidak ditemukan'}`));
 }
 
-// Kompres foto agar aman dikirim lewat WebRTC
 function compressImageFile(file, maxDim = 600, quality = 0.72) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -537,8 +651,7 @@ function compressImageFile(file, maxDim = 600, quality = 0.72) {
         const canvas = document.createElement('canvas');
         canvas.width = Math.max(1, Math.round(img.width * scale));
         canvas.height = Math.max(1, Math.round(img.height * scale));
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
         resolve(canvas.toDataURL('image/jpeg', quality));
       };
       img.onerror = reject;
@@ -549,31 +662,26 @@ function compressImageFile(file, maxDim = 600, quality = 0.72) {
   });
 }
 
-// UPLOAD FOTO
 photoInput.addEventListener('change', async function(event) {
   const file = event.target.files[0];
-  if (!file) return;
-
-  if (!file.type.startsWith('image/')) {
+  if (!file || !file.type.startsWith('image/')) {
     messageEl.textContent = 'File harus berupa gambar!';
     return;
   }
-
   messageEl.textContent = 'Memuat & mengompres foto...';
-
   try {
     imageUrl = await compressImageFile(file);
     previewEl.src = imageUrl;
     previewEl.style.display = 'block';
     shuffleAndStart(true);
     broadcast({ type: 'photo', imageUrl });
-    messageEl.textContent = 'Foto berhasil dimuat! Selamat kerja sama.';
+    messageEl.textContent = 'Foto berhasil dimuat!';
   } catch {
     messageEl.textContent = 'Gagal memuat gambar!';
   }
 });
 
-// TIMER
+// --- TIMER & UI ---
 function formatTime(sec) {
   const m = String(Math.floor(sec / 60)).padStart(2, '0');
   const s = String(sec % 60).padStart(2, '0');
@@ -582,32 +690,56 @@ function formatTime(sec) {
 
 function startTimer() {
   stopTimer();
-  timerInterval = setInterval(function() {
+  timerInterval = setInterval(() => {
     seconds++;
     timerEl.textContent = formatTime(seconds);
   }, 1000);
 }
 
 function stopTimer() {
-  if (timerInterval !== null) {
-    clearInterval(timerInterval);
-    timerInterval = null;
+  if (timerInterval !== null) { clearInterval(timerInterval); timerInterval = null; }
+}
+
+function syncModeClass() {
+  document.body.classList.toggle('mode-scatter', gameMode === 'scatter');
+  if (gameMode !== 'scatter') {
+    scatterHudEl.classList.remove('open');
+    restoreHudToCard();
   }
 }
 
-// UKURAN PUZZLE
-function updateSizeButtons() {
+function updateButtons() {
   document.querySelectorAll('.size-btn').forEach(btn => {
     btn.classList.toggle('active', Number(btn.dataset.size) === size);
   });
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.mode === gameMode);
+  });
+}
+
+function setGameMode(newMode, shouldBroadcast = false) {
+  gameMode = newMode;
+  syncModeClass();
+  updateButtons();
+  shuffleAndStart(false);
+  if (shouldBroadcast) {
+    broadcast({ type: 'mode', gameMode });
+    broadcast({ type: 'reset', gameMode, size, tiles, scatterPiecesData });
+  }
 }
 
 function setSize(newSize, shouldBroadcast = false) {
   size = newSize;
-  updateSizeButtons();
+  updateButtons();
   shuffleAndStart(shouldBroadcast);
 }
 
+function renderCurrentMode() {
+  if (gameMode === 'scatter') renderScatterBoard();
+  else renderGridBoard();
+}
+
+// --- MODE GRID ---
 function createSolvedTiles() {
   const arr = [];
   for (let i = 1; i < size * size; i++) arr.push(i);
@@ -619,26 +751,41 @@ function getNeighbors(index) {
   const neighbors = [];
   const row = Math.floor(index / size);
   const col = index % size;
-
   if (row > 0) neighbors.push(index - size);
   if (row < size - 1) neighbors.push(index + size);
   if (col > 0) neighbors.push(index - 1);
   if (col < size - 1) neighbors.push(index + 1);
-
   return neighbors;
 }
 
-// ACAK PUZZLE
+function getNeighborInDirection(index, dir) {
+  const row = Math.floor(index / size);
+  const col = index % size;
+  if (dir === 'up' && row > 0) return index - size;
+  if (dir === 'down' && row < size - 1) return index + size;
+  if (dir === 'left' && col > 0) return index - 1;
+  if (dir === 'right' && col < size - 1) return index + 1;
+  return -1;
+}
+
+function createScatteredPieces() {
+  const list = [];
+  for (let id = 0; id < size * size; id++) {
+    list.push({
+      id,
+      nx: Math.random() * 0.82,
+      ny: Math.random() * 0.82,
+      locked: false
+    });
+  }
+  return list;
+}
+
 function shuffleAndStart(shouldBroadcast = false) {
   tiles = createSolvedTiles();
-
   let emptyIndex = tiles.indexOf(0);
   let previousIndex = -1;
-
-  let steps = 120;
-  if (size === 4) steps = 250;
-  else if (size === 8) steps = 1500;
-  else if (size === 16) steps = 6000;
+  const steps = size === 3 ? 120 : size === 4 ? 250 : size === 8 ? 1500 : 6000;
 
   for (let i = 0; i < steps; i++) {
     const neighbors = getNeighbors(emptyIndex).filter(n => n !== previousIndex);
@@ -648,110 +795,238 @@ function shuffleAndStart(shouldBroadcast = false) {
     emptyIndex = next;
   }
 
-  moves = 0;
-  seconds = 0;
-  gameStarted = false;
-  isSolved = false;
-
+  scatterPiecesData = createScatteredPieces();
+  moves = 0; seconds = 0; gameStarted = false; isSolved = false;
   stopTimer();
   movesEl.textContent = '0';
   timerEl.textContent = '00:00';
+  lockedCountEl.textContent = gameMode === 'scatter' ? `0/${size * size}` : '-';
   messageEl.textContent = '';
 
-  renderBoard();
+  renderCurrentMode();
 
   if (shouldBroadcast) {
-    broadcast({ type: 'reset', size, tiles });
+    broadcast({ type: 'reset', gameMode, size, tiles, scatterPiecesData });
   }
 }
 
-// MENAMPILKAN PUZZLE
-function renderBoard() {
+function attachTileGestures(tileEl, index) {
+  let startX = 0, startY = 0, movedBySwipe = false;
+  const threshold = size >= 16 ? 12 : 24;
+
+  tileEl.addEventListener('pointerdown', e => {
+    startX = e.clientX; startY = e.clientY; movedBySwipe = false;
+  });
+
+  tileEl.addEventListener('pointermove', e => {
+    if (movedBySwipe) return;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    if (Math.abs(dx) < threshold && Math.abs(dy) < threshold) return;
+
+    const dir = Math.abs(dx) > Math.abs(dy)
+      ? (dx > 0 ? 'right' : 'left')
+      : (dy > 0 ? 'down' : 'up');
+    const emptyIndex = tiles.indexOf(0);
+    const targetIndex = getNeighborInDirection(emptyIndex, dir);
+
+    if (index === emptyIndex && targetIndex !== -1) {
+      movedBySwipe = true;
+      applyMove(targetIndex, true);
+    } else if (getNeighbors(emptyIndex).includes(index)) {
+      movedBySwipe = true;
+      applyMove(index, true);
+    }
+  });
+
+  tileEl.addEventListener('click', () => {
+    if (movedBySwipe) { movedBySwipe = false; return; }
+    applyMove(index, true);
+  });
+}
+
+function renderGridBoard() {
   boardEl.className = `board size-${size}`;
   boardEl.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
   boardEl.innerHTML = '';
-
   const fragment = document.createDocumentFragment();
 
-  tiles.forEach(function(value, index) {
+  tiles.forEach((value, index) => {
     const tileEl = document.createElement('div');
     tileEl.classList.add('tile');
-
     if (value === 0) {
       tileEl.classList.add('empty');
     } else {
       const originalIndex = value - 1;
       const row = Math.floor(originalIndex / size);
       const col = originalIndex % size;
-
       const posX = size === 1 ? 0 : (col / (size - 1)) * 100;
       const posY = size === 1 ? 0 : (row / (size - 1)) * 100;
-
       tileEl.style.backgroundImage = `url("${imageUrl}")`;
       tileEl.style.backgroundSize = `${size * 100}% ${size * 100}%`;
       tileEl.style.backgroundPosition = `${posX}% ${posY}%`;
-
       if (showNumbers) {
         const number = document.createElement('span');
         number.className = 'tile-number';
         number.textContent = value;
         tileEl.appendChild(number);
       }
-
-      tileEl.addEventListener('click', function() {
-        applyMove(index, true);
-      });
+      attachTileGestures(tileEl, index);
     }
-
     fragment.appendChild(tileEl);
   });
 
   boardEl.appendChild(fragment);
 }
 
-// MEMINDAHKAN KOTAK
 function applyMove(index, shouldBroadcast) {
   if (isSolved) return;
-
   const emptyIndex = tiles.indexOf(0);
   if (!getNeighbors(emptyIndex).includes(index)) return;
 
-  if (!gameStarted) {
-    gameStarted = true;
-    startTimer();
-  }
-
+  if (!gameStarted) { gameStarted = true; startTimer(); }
   [tiles[emptyIndex], tiles[index]] = [tiles[index], tiles[emptyIndex]];
   moves++;
   movesEl.textContent = moves;
+  renderGridBoard();
+  checkGridWin();
 
-  renderBoard();
-  checkWin();
-
-  if (shouldBroadcast) {
-    broadcast({ type: 'move', index });
-  }
+  if (shouldBroadcast) broadcast({ type: 'move', index });
 }
 
-// CEK KEMENANGAN
-function checkWin() {
+function checkGridWin() {
   for (let i = 0; i < tiles.length - 1; i++) {
     if (tiles[i] !== i + 1) return;
   }
-
   isSolved = true;
   stopTimer();
-  messageEl.textContent =
-    `🎉 Mantap! Selesai bareng dalam ${moves} langkah (${formatTime(seconds)})!`;
+  messageEl.textContent = `🎉 Mantap! Selesai dalam ${moves} langkah (${formatTime(seconds)})!`;
 }
 
-// MENAMPILKAN / MENYEMBUNYIKAN NOMOR
+// --- MODE SCATTER FULL-SCREEN ---
+function renderScatterBoard() {
+  scatterStageEl.innerHTML = '';
+  const rect = scatterStageEl.getBoundingClientRect();
+  const boardDim = Math.min(rect.width, rect.height) * 0.66;
+  const originX = (rect.width - boardDim) / 2;
+  const originY = (rect.height - boardDim) / 2;
+  const tileSize = boardDim / size;
+
+  const ghostEl = document.createElement('div');
+  ghostEl.className = 'scatter-ghost';
+  ghostEl.style.width = `${boardDim}px`;
+  ghostEl.style.height = `${boardDim}px`;
+  ghostEl.style.left = `${originX}px`;
+  ghostEl.style.top = `${originY}px`;
+  ghostEl.style.backgroundImage = `url("${imageUrl}")`;
+  scatterStageEl.appendChild(ghostEl);
+
+  const fragment = document.createDocumentFragment();
+  let lockedTotal = 0;
+
+  scatterPiecesData.forEach(p => {
+    const r = Math.floor(p.id / size);
+    const c = p.id % size;
+    const targetX = originX + c * tileSize;
+    const targetY = originY + r * tileSize;
+
+    let x = p.locked ? targetX : p.nx * Math.max(1, rect.width - tileSize);
+    let y = p.locked ? targetY : p.ny * Math.max(1, rect.height - tileSize);
+    if (p.locked) lockedTotal++;
+
+    const el = document.createElement('div');
+    el.className = 'piece' + (p.locked ? ' locked' : '');
+    el.style.width = `${tileSize}px`;
+    el.style.height = `${tileSize}px`;
+    el.style.backgroundImage = `url("${imageUrl}")`;
+    el.style.backgroundSize = `${boardDim}px ${boardDim}px`;
+    el.style.backgroundPosition = `${-c * tileSize}px ${-r * tileSize}px`;
+    el.style.transform = `translate(${x}px, ${y}px)`;
+    el.style.zIndex = p.locked ? '12' : '15';
+
+    if (showNumbers && size <= 8) {
+      const num = document.createElement('span');
+      num.className = 'piece-number';
+      num.textContent = p.id + 1;
+      el.appendChild(num);
+    }
+
+    if (!p.locked && !isSolved) {
+      let dragging = false, offsetX = 0, offsetY = 0;
+
+      el.addEventListener('pointerdown', e => {
+        dragging = true;
+        el.classList.add('dragging');
+        el.setPointerCapture(e.pointerId);
+        offsetX = e.clientX - x;
+        offsetY = e.clientY - y;
+        el.style.zIndex = String(20 + (Date.now() % 1000));
+      });
+
+      el.addEventListener('pointermove', e => {
+        if (!dragging) return;
+        x = Math.max(0, Math.min(rect.width - tileSize, e.clientX - offsetX));
+        y = Math.max(0, Math.min(rect.height - tileSize, e.clientY - offsetY));
+        el.style.transform = `translate(${x}px, ${y}px)`;
+      });
+
+      el.addEventListener('pointerup', () => {
+        if (!dragging) return;
+        dragging = false;
+        el.classList.remove('dragging');
+
+        const snapped = Math.hypot(x - targetX, y - targetY) <= tileSize * 0.36;
+        if (snapped) {
+          x = targetX; y = targetY;
+          p.locked = true;
+          el.classList.add('locked');
+          el.style.transform = `translate(${x}px, ${y}px)`;
+        }
+        p.nx = Math.max(0, Math.min(1, x / Math.max(1, rect.width - tileSize)));
+        p.ny = Math.max(0, Math.min(1, y / Math.max(1, rect.height - tileSize)));
+
+        if (!gameStarted) { gameStarted = true; startTimer(); }
+        moves++;
+        movesEl.textContent = moves;
+        updateScatterCounter();
+        checkScatterWin();
+
+        broadcast({ type: 'scatter_piece', id: p.id, nx: p.nx, ny: p.ny, locked: p.locked });
+      });
+    }
+
+    fragment.appendChild(el);
+  });
+
+  scatterStageEl.appendChild(fragment);
+  lockedCountEl.textContent = `${lockedTotal}/${size * size}`;
+  scatterBadgeEl.textContent = `${lockedTotal} / ${size * size} · ${formatTime(seconds)}`;
+}
+
+function updateScatterCounter() {
+  const lockedTotal = scatterPiecesData.filter(p => p.locked).length;
+  lockedCountEl.textContent = `${lockedTotal}/${size * size}`;
+  scatterBadgeEl.textContent = `${lockedTotal} / ${size * size} · ${formatTime(seconds)}`;
+}
+
+function checkScatterWin() {
+  if (!scatterPiecesData.length) return;
+  if (scatterPiecesData.every(p => p.locked)) {
+    isSolved = true;
+    stopTimer();
+    messageEl.textContent = `🎉 Mantap! Puzzle sebar selesai dalam ${moves} langkah (${formatTime(seconds)})!`;
+  }
+}
+
 function toggleNumbers() {
   showNumbers = !showNumbers;
-  renderBoard();
+  renderCurrentMode();
 }
 
-// MULAI GAME
+window.addEventListener('resize', () => {
+  if (gameMode === 'scatter') renderScatterBoard();
+});
+
 shuffleAndStart(false);
 </script>
 
