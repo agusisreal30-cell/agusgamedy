@@ -4,367 +4,101 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Photo Sliding Puzzle - Co-op & Scatter</title>
-
 <style>
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-  font-family: 'Segoe UI', sans-serif;
-}
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+body { background: #0f172a; color: #f8fafc; min-height: 100vh; min-height: 100dvh; overflow-x: hidden; }
+button, .upload-label { touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.tile, .piece { touch-action: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 
-body {
-  background: #0f172a;
-  color: #f8fafc;
-  min-height: 100dvh;
-  overflow-x: hidden;
-}
+.grid-shell { min-height: 100vh; min-height: 100dvh; display: flex; justify-content: center; align-items: center; padding: 16px; }
+body.mode-scatter .grid-shell { display: none; }
+.container { background: #1e293b; padding: 20px; border-radius: 16px; width: 100%; max-width: 540px; text-align: center; box-shadow: 0 10px 30px #0006; }
+h1 { color: #38bdf8; font-size: 1.45rem; margin-bottom: 14px; }
 
-.tile, button, .upload-label, .hud-toggle, .piece {
-  touch-action: none;
-  -webkit-tap-highlight-color: transparent;
-  user-select: none;
-  -webkit-user-select: none;
-}
+.coop-box { background: #0f172a; padding: 12px; border-radius: 12px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 8px; }
+.coop-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.coop-row input { flex: 1 1 130px; min-width: 0; padding: 9px 12px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; text-transform: uppercase; font-weight: bold; }
+.status-text { font-size: .85rem; color: #94a3b8; }
+.status-text.ok { color: #4ade80; }
 
-button, .upload-label, .hud-toggle {
-  touch-action: manipulation;
-}
+.upload-row { margin-bottom: 12px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.upload-label { display: inline-block; background: #0284c7; padding: 11px 16px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: .9rem; }
+.upload-label.alt { background: #334155; }
+input[type=file] { display: none; }
 
-/* --- MODE GRID (DEFAULT) --- */
-.grid-shell {
-  min-height: 100dvh;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 16px;
-}
+.stats { display: flex; justify-content: space-between; gap: 8px; background: #0f172a; padding: 11px 14px; border-radius: 10px; margin-bottom: 14px; font-size: .95rem; }
+.stats span { color: #38bdf8; font-weight: bold; }
 
-body.mode-scatter .grid-shell {
-  display: none;
-}
-
-.container {
-  background: #1e293b;
-  padding: 20px;
-  border-radius: 16px;
-  width: 100%;
-  max-width: 540px;
-  text-align: center;
-  box-shadow: 0 10px 30px #0006;
-}
-
-h1 {
-  color: #38bdf8;
-  font-size: 1.45rem;
-  margin-bottom: 14px;
-}
-
-.coop-box {
-  background: #0f172a;
-  padding: 12px;
-  border-radius: 12px;
-  margin-bottom: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.coop-row {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  justify-content: center;
-}
-
-.coop-row input {
-  flex: 1 1 130px;
-  padding: 9px 12px;
-  border-radius: 8px;
-  border: 1px solid #334155;
-  background: #1e293b;
-  color: #f8fafc;
-  text-transform: uppercase;
-  font-weight: bold;
-  letter-spacing: 1px;
-}
-
-.status-text {
-  font-size: 0.85rem;
-  color: #94a3b8;
-}
-
-.status-text.ok {
-  color: #4ade80;
-}
-
-.upload-row {
-  margin-bottom: 12px;
-}
-
-.upload-label {
-  display: inline-block;
-  background: #0284c7;
-  color: white;
-  padding: 11px 16px;
-  border-radius: 8px;
-  cursor: pointer;
-  font-weight: bold;
-}
-
-.upload-label:hover {
-  background: #0369a1;
-}
-
-#photoInput {
-  display: none;
-}
-
-.stats {
-  display: flex;
-  justify-content: space-between;
-  background: #0f172a;
-  padding: 11px 14px;
-  border-radius: 10px;
-  margin-bottom: 14px;
-  font-size: 0.95rem;
-}
-
-.stats span {
-  color: #38bdf8;
-  font-weight: bold;
-}
-
-.board {
-  display: grid;
-  gap: 4px;
-  background: #0f172a;
-  padding: 6px;
-  border-radius: 12px;
-  margin-bottom: 14px;
-  width: 100%;
-  aspect-ratio: 1 / 1;
-}
-
-.tile {
-  position: relative;
-  border-radius: 4px;
-  cursor: pointer;
-  background-repeat: no-repeat;
-  overflow: hidden;
-  min-width: 0;
-  min-height: 0;
-}
-
-.tile:active {
-  transform: scale(.96);
-}
-
-.tile.empty {
-  background: #0f172a !important;
-  cursor: default;
-}
-
-.tile-number {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  background: #0f172acc;
-  color: white;
-  padding: 2px 5px;
-  border-radius: 3px;
-  font-size: 12px;
-  font-weight: bold;
-  line-height: 1;
-  pointer-events: none;
-}
-
+.board { display: grid; gap: 4px; background: #0f172a; padding: 6px; border-radius: 12px; margin-bottom: 14px; width: 100%; aspect-ratio: 1 / 1; }
+.tile { position: relative; border-radius: 4px; cursor: pointer; background-image: var(--img); background-repeat: no-repeat; overflow: hidden; min-width: 0; min-height: 0; }
+.tile.empty { background-image: none; cursor: default; }
+.tile-number, .piece-number { position: absolute; top: 2px; left: 2px; background: #0f172acc; color: #fff; padding: 2px 5px; border-radius: 3px; font-size: 12px; font-weight: bold; line-height: 1; pointer-events: none; }
 .board.size-8 { gap: 2px; }
-.board.size-8 .tile { border-radius: 2px; }
-.board.size-8 .tile-number { font-size: 9px; padding: 1px 3px; top: 1px; left: 1px; }
-
+.board.size-8 .tile-number, .size-8 .piece-number { font-size: 9px; padding: 1px 3px; }
 .board.size-16 { gap: 1px; padding: 4px; }
 .board.size-16 .tile { border-radius: 1px; }
-.board.size-16 .tile-number { font-size: 6px; padding: 1px; top: 0; left: 0; background: #0f172a99; }
+.board.size-16 .tile-number, .size-16 .piece-number { font-size: 6px; padding: 1px; top: 0; left: 0; }
+.no-numbers .tile-number, .no-numbers .piece-number { display: none; }
 
-.controls {
-  display: flex;
-  gap: 8px;
-  justify-content: center;
-  flex-wrap: wrap;
-}
+/* Animasi selesai */
+.board.solved { gap: 0; transition: gap .8s; animation: glow 1.2s ease-in-out 2; box-shadow: 0 0 30px #4ade8088; }
+.board.solved .tile { border-radius: 0; cursor: default; animation: wave .6s ease both; animation-delay: var(--delay); }
+.board.solved .tile.empty { background-image: var(--img); }
+.board.solved .tile-number, .solved .piece-number { display: none; }
+@keyframes glow { 50% { transform: scale(1.025); box-shadow: 0 0 55px #4ade80cc; } }
+@keyframes wave { 40% { transform: scale(1.18) rotate(4deg); filter: brightness(1.7); z-index: 2; } }
 
-button {
-  background: #38bdf8;
-  color: #0f172a;
-  border: none;
-  padding: 10px 13px;
-  border-radius: 8px;
-  font-weight: bold;
-  cursor: pointer;
-}
-
+.controls { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+button { background: #38bdf8; color: #0f172a; border: none; padding: 10px 13px; border-radius: 8px; font-weight: bold; cursor: pointer; }
 button:hover { background: #7dd3fc; }
-
-button.secondary {
-  background: #334155;
-  color: white;
-}
-
+button.secondary { background: #334155; color: #fff; }
 button.secondary:hover { background: #475569; }
+button.secondary.active, button.mode-btn.active { background: #0284c7; color: #fff; outline: 2px solid #38bdf8; }
+.message { margin-top: 12px; min-height: 22px; color: #4ade80; font-weight: bold; overflow-wrap: anywhere; }
+.preview { width: 100%; max-height: 150px; object-fit: contain; margin-bottom: 12px; border-radius: 8px; }
 
-button.secondary.active, button.mode-btn.active {
-  background: #0284c7;
-  color: white;
-  outline: 2px solid #38bdf8;
-}
+/* Mode sebar */
+.scatter-stage { display: none; position: fixed; inset: 0; overflow: hidden; background: radial-gradient(circle at center, #1e293b, #0f172a); z-index: 10; }
+body.mode-scatter .scatter-stage { display: block; }
+.scatter-ghost { position: absolute; outline: 2px dashed #38bdf888; background-image: var(--img); background-size: 100% 100%; opacity: .22; pointer-events: none; transition: opacity .8s; }
+.piece { position: absolute; background-image: var(--img); background-repeat: no-repeat; border-radius: 4px; box-shadow: 0 4px 12px #0008; cursor: grab; }
+.piece.dragging { cursor: grabbing; box-shadow: 0 14px 28px #000b; z-index: 1000 !important; }
+.piece.locked { box-shadow: none; outline: 1px solid #4ade8088; cursor: default; border-radius: 0; }
+.piece.snap-pop { animation: pop .3s ease-out; }
+@keyframes pop { 0% { filter: brightness(2); transform: scale(1.12); } }
+.scatter-stage.solved .scatter-ghost { opacity: 1; outline: 3px solid #4ade80; box-shadow: 0 0 45px #4ade8099; z-index: 500; animation: glow 1.2s ease-in-out 2; }
+.hud-toggle, .scatter-badge, .scatter-hud { display: none; position: fixed; }
+.hud-toggle { top: 10px; left: 10px; z-index: 30; }
+.scatter-badge { top: 10px; right: 10px; z-index: 20; background: #0f172ad9; border: 1px solid #334155; padding: 8px 12px; border-radius: 10px; font-weight: bold; color: #38bdf8; }
+body.mode-scatter .hud-toggle, body.mode-scatter .scatter-badge { display: block; }
+.scatter-hud { top: 56px; left: 12px; right: 12px; max-width: 440px; max-height: calc(100vh - 76px); max-height: calc(100dvh - 76px); overflow-y: auto; background: #1e293bf5; padding: 14px; border-radius: 14px; z-index: 25; box-shadow: 0 12px 32px #0009; text-align: center; }
+body.mode-scatter .scatter-hud.open { display: block; }
 
-.message {
-  margin-top: 12px;
-  min-height: 22px;
-  color: #4ade80;
-  font-weight: bold;
-  overflow-wrap: anywhere;
-}
-
-.preview {
-  width: 100%;
-  max-height: 150px;
-  object-fit: contain;
-  margin-bottom: 12px;
-  border-radius: 8px;
-  display: none;
-}
-
-/* --- MODE SCATTER FULL-SCREEN --- */
-.scatter-stage {
-  display: none;
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100dvh;
-  overflow: hidden;
-  background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%);
-  z-index: 10;
-}
-
-body.mode-scatter .scatter-stage {
-  display: block;
-}
-
-.scatter-ghost {
-  position: absolute;
-  border: 2px dashed #38bdf888;
-  border-radius: 10px;
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
-  opacity: 0.22;
-  pointer-events: none;
-}
-
-.piece {
-  position: absolute;
-  background-repeat: no-repeat;
-  border-radius: 6px;
-  box-shadow: 0 8px 20px #0008;
-  cursor: grab;
-  will-change: transform;
-}
-
-.piece.dragging {
-  cursor: grabbing;
-  box-shadow: 0 14px 28px #000b;
-}
-
-.piece.locked {
-  box-shadow: none;
-  outline: 1px solid #4ade80cc;
-  cursor: default;
-}
-
-.piece-number {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  background: #0f172acc;
-  color: #fff;
-  padding: 1px 4px;
-  border-radius: 3px;
-  font-size: 10px;
-  font-weight: bold;
-  pointer-events: none;
-}
-
-.hud-toggle {
-  display: none;
-  position: fixed;
-  top: 12px;
-  left: 12px;
-  z-index: 30;
-  box-shadow: 0 6px 18px #0008;
-}
-
-body.mode-scatter .hud-toggle {
-  display: inline-block;
-}
-
-.scatter-hud {
-  display: none;
-  position: fixed;
-  top: 58px;
-  left: 12px;
-  right: 12px;
-  max-width: 440px;
-  max-height: calc(100dvh - 76px);
-  overflow-y: auto;
-  background: #1e293bf2;
-  backdrop-filter: blur(8px);
-  padding: 14px;
-  border-radius: 14px;
-  z-index: 25;
-  box-shadow: 0 12px 32px #0009;
-}
-
-body.mode-scatter .scatter-hud.open {
-  display: block;
-}
-
-.scatter-badge {
-  display: none;
-  position: fixed;
-  top: 12px;
-  right: 12px;
-  z-index: 20;
-  background: #0f172ad9;
-  border: 1px solid #334155;
-  padding: 8px 12px;
-  border-radius: 10px;
-  font-size: 0.85rem;
-  font-weight: bold;
-  color: #38bdf8;
-}
-
-body.mode-scatter .scatter-badge {
-  display: block;
-}
+#confettiCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+.win-banner { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 160%); visibility: hidden; background: #0f172af5; border: 2px solid #4ade80; padding: 16px 20px; border-radius: 16px; width: calc(100% - 32px); max-width: 420px; text-align: center; z-index: 60; box-shadow: 0 16px 40px #000b; transition: transform .5s cubic-bezier(.22,1.4,.36,1), visibility .5s; }
+.win-banner.show { transform: translate(-50%, 0); visibility: visible; }
+.win-banner h2 { color: #4ade80; font-size: 1.2rem; margin-bottom: 6px; }
+.win-banner p { font-size: .92rem; color: #cbd5e1; margin-bottom: 12px; }
+.stars { font-size: 2rem; }
+.stars span { display: inline-block; animation: star .6s cubic-bezier(.3,1.8,.5,1) both; }
+.stars span:nth-child(2) { animation-delay: .2s; }
+.stars span:nth-child(3) { animation-delay: .4s; }
+@keyframes star { from { transform: scale(0) rotate(-180deg); } }
+.win-actions { display: flex; gap: 8px; justify-content: center; }
 
 @media (max-width: 480px) {
   .grid-shell { padding: 10px; }
-  .container { padding: 14px; border-radius: 12px; }
-  h1 { font-size: 1.25rem; margin-bottom: 10px; }
-  .upload-label { width: 100%; padding: 10px 12px; font-size: 0.9rem; }
-  button { padding: 9px 11px; font-size: 0.85rem; flex: 1 1 auto; }
+  .container { padding: 14px; }
+  button { padding: 9px 11px; font-size: .85rem; flex: 1 1 auto; }
 }
 </style>
 </head>
-
 <body>
 
 <div class="grid-shell">
   <div class="container" id="mainCard">
-    <h1>Photo Sliding Puzzle</h1>
-
-    <div class="coop-box">
+    <h1 id="title">Photo Sliding Puzzle</h1>
+    <div class="coop-box" id="coopBox">
       <div class="coop-row">
         <button onclick="createRoom()">Buat Room</button>
         <input id="roomInput" type="text" maxlength="10" placeholder="Kode (PUZ-A1B2)">
@@ -372,663 +106,622 @@ body.mode-scatter .scatter-badge {
       </div>
       <div id="coopStatus" class="status-text">Mode Solo — buat room untuk kerja sama di 1 papan</div>
     </div>
-
-    <div class="upload-row">
-      <label class="upload-label" for="photoInput">📷 Pilih Foto dari Galeri / PC</label>
+    <div class="upload-row" id="uploadRow">
+      <label class="upload-label" for="photoInput">📷 Pilih Foto</label>
       <input type="file" id="photoInput" accept="image/*">
+      <label class="upload-label alt" for="musicInput">🎵 Musik Sendiri</label>
+      <input type="file" id="musicInput" accept="audio/*">
     </div>
-
     <img id="preview" class="preview" alt="Preview foto">
-
-    <div class="stats">
+    <div class="stats" id="stats">
       <div>Langkah: <span id="moves">0</span></div>
       <div>Waktu: <span id="timer">00:00</span></div>
       <div>Terkunci: <span id="lockedCount">-</span></div>
     </div>
-
     <div id="board" class="board"></div>
-
-    <div class="controls" id="controlsSlot">
-      <button onclick="shuffleAndStart(true)">Acak Ulang</button>
-      <button class="mode-btn active" data-mode="grid" onclick="setGameMode('grid', true)">Mode Geser</button>
-      <button class="mode-btn" data-mode="scatter" onclick="setGameMode('scatter', true)">Mode Sebar</button>
-      <button class="secondary size-btn active" data-size="3" onclick="setSize(3, true)">3x3</button>
-      <button class="secondary size-btn" data-size="4" onclick="setSize(4, true)">4x4</button>
-      <button class="secondary size-btn" data-size="8" onclick="setSize(8, true)">8x8</button>
-      <button class="secondary size-btn" data-size="16" onclick="setSize(16, true)">16x16</button>
+    <div class="controls" id="controls">
+      <button onclick="newGame()">Acak Ulang</button>
+      <button class="mode-btn" data-mode="grid" onclick="newGame({mode:'grid'})">Mode Geser</button>
+      <button class="mode-btn" data-mode="scatter" onclick="newGame({mode:'scatter'})">Mode Sebar</button>
+      <button class="secondary size-btn" data-size="3" onclick="newGame({size:3})">3x3</button>
+      <button class="secondary size-btn" data-size="4" onclick="newGame({size:4})">4x4</button>
+      <button class="secondary size-btn" data-size="8" onclick="newGame({size:8})">8x8</button>
+      <button class="secondary size-btn" data-size="16" onclick="newGame({size:16})">16x16</button>
       <button class="secondary" onclick="toggleNumbers()">Nomor ON/OFF</button>
+      <button id="soundBtn" class="secondary active" onclick="toggleSound()">🔊 Efek ON</button>
+      <button id="musicBtn" class="secondary active" onclick="toggleMusic()">🎶 Musik ON</button>
     </div>
-
     <div id="message" class="message"></div>
   </div>
 </div>
 
-<!-- ARENA FULL-SCREEN SCATTER -->
 <div id="scatterStage" class="scatter-stage"></div>
-<div id="scatterBadge" class="scatter-badge">0 / 0</div>
-<button id="toggleHudBtn" class="hud-toggle" onclick="toggleScatterHud()">☰ Kontrol</button>
+<div id="scatterBadge" class="scatter-badge"></div>
+<button id="hudBtn" class="hud-toggle" onclick="toggleHud()">☰ Kontrol</button>
 <div id="scatterHud" class="scatter-hud"></div>
+
+<canvas id="confettiCanvas"></canvas>
+<div id="winBanner" class="win-banner" role="dialog" aria-live="polite">
+  <div class="stars"><span>⭐</span><span>⭐</span><span>⭐</span></div>
+  <h2>🎉 Puzzle Selesai!</h2>
+  <p id="winSummary"></p>
+  <div class="win-actions">
+    <button onclick="newGame()">Main Lagi</button>
+    <button class="secondary" onclick="hideWin()">Lihat Foto</button>
+  </div>
+</div>
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 'use strict';
 
-let gameMode = 'grid'; // 'grid' | 'scatter'
-let size = 3;
-let tiles = [];
-let scatterPiecesData = []; // { id, nx, ny, locked }
-let moves = 0;
-let seconds = 0;
-let timerInterval = null;
-let gameStarted = false;
-let isSolved = false;
+const $ = id => document.getElementById(id);
+const SIZES = [3, 4, 8, 16];
+const PEER_PREFIX = 'fotopuzzle-';
+
+const DEFAULT_IMAGE = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">' +
+  '<stop offset="0%" stop-color="#0ea5e9"/><stop offset="50%" stop-color="#6366f1"/><stop offset="100%" stop-color="#ec4899"/>' +
+  '</linearGradient></defs><rect width="600" height="600" fill="url(#g)"/><circle cx="300" cy="300" r="170" fill="none" stroke="white" stroke-width="18"/>' +
+  '<text x="300" y="325" font-size="84" text-anchor="middle" fill="white">PUZZLE</text></svg>');
+
+let imageUrl = DEFAULT_IMAGE;
+let S = { round: 0, mode: 'grid', size: 3, tiles: [], pieces: [], moves: 0, seconds: 0, started: false, solved: false };
 let showNumbers = true;
+let timerId = null;
+let peer = null, conns = [], isHost = false, roomCode = '';
 
-let peer = null;
-let connections = [];
-let isHost = false;
-let roomCode = '';
+/* ===== AUDIO ===== */
+let audioCtx = null, soundOn = true, musicOn = true;
+let musicGain = null, musicTimer = null, nextBeat = 0, beat = 0, customMusic = null;
 
-const boardEl = document.getElementById('board');
-const scatterStageEl = document.getElementById('scatterStage');
-const scatterHudEl = document.getElementById('scatterHud');
-const scatterBadgeEl = document.getElementById('scatterBadge');
-const mainCardEl = document.getElementById('mainCard');
-const controlsSlotEl = document.getElementById('controlsSlot');
-const movesEl = document.getElementById('moves');
-const timerEl = document.getElementById('timer');
-const lockedCountEl = document.getElementById('lockedCount');
-const messageEl = document.getElementById('message');
-const photoInput = document.getElementById('photoInput');
-const previewEl = document.getElementById('preview');
-const roomInputEl = document.getElementById('roomInput');
-const coopStatusEl = document.getElementById('coopStatus');
+function getCtx() {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return null;
+  if (!audioCtx) audioCtx = new Ctx();
+  if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  return audioCtx;
+}
 
-let imageUrl = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(`
-<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600">
-<defs>
-<linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-<stop offset="0%" stop-color="#0ea5e9"/>
-<stop offset="50%" stop-color="#6366f1"/>
-<stop offset="100%" stop-color="#ec4899"/>
-</linearGradient>
-</defs>
-<rect width="600" height="600" fill="url(#g)"/>
-<circle cx="300" cy="300" r="170" fill="none" stroke="white" stroke-width="18"/>
-<text x="300" y="325" font-size="84" text-anchor="middle" fill="white">PUZZLE</text>
-</svg>
-`);
+function tone(freq, start, dur, type, vol, out) {
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.exponentialRampToValueAtTime(vol, start + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+  osc.connect(gain).connect(out || audioCtx.destination);
+  osc.start(start);
+  osc.stop(start + dur + 0.02);
+}
 
-// --- HUD DRAWER UNTUK MODE SCATTER ---
-function toggleScatterHud() {
-  scatterHudEl.classList.toggle('open');
-  if (scatterHudEl.classList.contains('open')) {
-    scatterHudEl.appendChild(document.getElementById('coopStatus').parentElement);
-    scatterHudEl.appendChild(document.querySelector('.upload-row'));
-    scatterHudEl.appendChild(document.querySelector('.stats'));
-    scatterHudEl.appendChild(controlsSlotEl);
-    scatterHudEl.appendChild(messageEl);
-  } else {
-    restoreHudToCard();
+function sfx(notes, type = 'sine', vol = 0.09, gap = 0.06, dur = 0.1) {
+  if (!soundOn || !getCtx()) return;
+  notes.forEach((f, i) => tone(f, audioCtx.currentTime + i * gap, dur, type, vol));
+}
+const slideSound = () => sfx([340], 'triangle', 0.07, 0, 0.07);
+const snapSound = () => sfx([587, 880]);
+const winSound = () => sfx([523, 659, 784, 1047, 784, 1047, 1319], 'triangle', 0.11, 0.12, 0.3);
+
+/* Backsound dibuat langsung oleh browser: progresi C - Am - F - G */
+const CHORDS = [[262, 330, 392], [220, 262, 330], [175, 220, 262], [196, 247, 294]];
+
+function scheduleMusic() {
+  while (nextBeat < audioCtx.currentTime + 0.6) {
+    const chord = CHORDS[Math.floor(beat / 8) % CHORDS.length];
+    if (beat % 8 === 0) {
+      chord.forEach(f => tone(f, nextBeat, 2.8, 'sine', 0.25, musicGain));
+      tone(chord[0] / 2, nextBeat, 2.8, 'triangle', 0.3, musicGain);
+    }
+    tone(chord[[0, 1, 2, 1, 0, 2, 1, 2][beat % 8]] * 2, nextBeat, 0.35, 'triangle', 0.18, musicGain);
+    nextBeat += 0.35;
+    beat++;
   }
 }
 
-function restoreHudToCard() {
-  const coopBox = document.querySelector('.coop-box');
-  const uploadRow = document.querySelector('.upload-row');
-  const stats = document.querySelector('.stats');
-  const h1 = mainCardEl.querySelector('h1');
-  h1.after(coopBox);
-  coopBox.after(uploadRow);
-  uploadRow.after(stats);
-  stats.after(boardEl);
-  boardEl.after(controlsSlotEl);
-  controlsSlotEl.after(messageEl);
+function startMusic() {
+  if (!musicOn || document.hidden) return;
+  if (customMusic) { customMusic.play().catch(() => {}); return; }
+  if (musicTimer || !getCtx()) return;
+  musicGain = audioCtx.createGain();
+  musicGain.gain.value = 0.12;
+  musicGain.connect(audioCtx.destination);
+  nextBeat = audioCtx.currentTime + 0.1;
+  musicTimer = setInterval(scheduleMusic, 150);
 }
 
-// --- CO-OP (PEERJS) ---
-function randomRoomCode() {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let out = 'PUZ-';
-  for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
+function stopMusic() {
+  if (customMusic) customMusic.pause();
+  clearInterval(musicTimer);
+  musicTimer = null;
+  if (musicGain) { musicGain.disconnect(); musicGain = null; }
+}
+
+function toggleSound() {
+  soundOn = !soundOn;
+  $('soundBtn').textContent = soundOn ? '🔊 Efek ON' : '🔇 Efek OFF';
+  $('soundBtn').classList.toggle('active', soundOn);
+  snapSound();
+}
+
+function toggleMusic() {
+  musicOn = !musicOn;
+  $('musicBtn').textContent = musicOn ? '🎶 Musik ON' : '🔕 Musik OFF';
+  $('musicBtn').classList.toggle('active', musicOn);
+  if (musicOn) startMusic(); else stopMusic();
+}
+
+$('musicInput').addEventListener('change', e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  stopMusic();
+  if (customMusic) URL.revokeObjectURL(customMusic.src);
+  customMusic = new Audio(URL.createObjectURL(file));
+  customMusic.loop = true;
+  customMusic.volume = 0.35;
+  if (!musicOn) toggleMusic(); else startMusic();
+});
+
+/* Browser baru mengizinkan suara setelah ada sentuhan/klik */
+['pointerup', 'keydown'].forEach(ev => document.addEventListener(ev, startMusic));
+document.addEventListener('visibilitychange', () => document.hidden ? stopMusic() : startMusic());
+
+/* ===== LOGIKA PUZZLE ===== */
+function neighbors(i, n) {
+  const r = Math.floor(i / n), c = i % n, out = [];
+  if (r > 0) out.push(i - n);
+  if (r < n - 1) out.push(i + n);
+  if (c > 0) out.push(i - 1);
+  if (c < n - 1) out.push(i + 1);
   return out;
 }
 
-function resetPeer() {
-  connections.forEach(c => c.close());
-  connections = [];
-  if (peer) { peer.destroy(); peer = null; }
+const isOrdered = tiles => tiles.every((v, i) => v === (i === tiles.length - 1 ? 0 : i + 1));
+
+/* Diacak dengan langkah sah, jadi selalu bisa diselesaikan */
+function shuffledTiles(n) {
+  const tiles = Array.from({ length: n * n }, (_, i) => (i + 1) % (n * n));
+  const steps = { 3: 120, 4: 300, 8: 2000, 16: 8000 }[n];
+  let empty = n * n - 1, prev = -1;
+  do {
+    for (let i = 0; i < steps; i++) {
+      const options = neighbors(empty, n).filter(x => x !== prev);
+      const next = options[Math.floor(Math.random() * options.length)];
+      [tiles[empty], tiles[next]] = [tiles[next], tiles[empty]];
+      prev = empty;
+      empty = next;
+    }
+  } while (isOrdered(tiles));
+  return tiles;
 }
 
-function setCoopStatus(text, ok = false) {
-  coopStatusEl.textContent = text;
-  coopStatusEl.className = ok ? 'status-text ok' : 'status-text';
+function newGame(opts = {}) {
+  const mode = opts.mode || S.mode;
+  const size = opts.size || S.size;
+  const state = {
+    round: Date.now() + Math.random(), mode, size,
+    tiles: shuffledTiles(size),
+    pieces: Array.from({ length: size * size }, (_, id) => ({ id, nx: Math.random(), ny: Math.random(), locked: false })),
+    moves: 0, seconds: 0, started: false, solved: false
+  };
+  applyState(state);
+  send({ type: 'state', state });
 }
 
-function broadcast(payload, excludePeerId = null) {
-  connections.forEach(conn => {
-    if (conn.open && conn.peer !== excludePeerId) conn.send(payload);
-  });
+/* Satu-satunya pintu untuk mengganti keadaan permainan */
+function applyState(state) {
+  const fresh = state.round !== S.round;
+  const wasSolved = S.solved;
+  const lockedBefore = S.pieces.filter(p => p.locked).length;
+  S = state;
+  if (fresh) {
+    hideWin();
+    stopConfetti();
+    $('message').textContent = '';
+    render();
+  } else if (S.mode === 'grid') {
+    renderGrid();
+  } else {
+    positionPieces();
+    if (S.pieces.filter(p => p.locked).length > lockedBefore) snapSound();
+  }
+  updateStats();
+  runTimer();
+  if (!fresh && S.solved && !wasSolved) celebrate();
 }
 
-function attachConnListeners(conn) {
-  conn.on('open', () => {
-    if (!connections.some(c => c.peer === conn.peer)) connections.push(conn);
-    setCoopStatus(`Terhubung di room ${roomCode} (${connections.length + 1} pemain)`, true);
-    if (isHost) {
-      conn.send({
-        type: 'sync_full',
-        gameMode, size, tiles, scatterPiecesData,
-        moves, seconds, gameStarted, isSolved, imageUrl
-      });
-    }
-  });
-
-  conn.on('data', data => {
-    if (!data || !data.type) return;
-
-    if (data.type === 'sync_full') {
-      gameMode = data.gameMode || 'grid';
-      size = data.size;
-      tiles = data.tiles || [];
-      scatterPiecesData = data.scatterPiecesData || [];
-      moves = data.moves;
-      seconds = data.seconds;
-      gameStarted = data.gameStarted;
-      isSolved = data.isSolved;
-      if (data.imageUrl) {
-        imageUrl = data.imageUrl;
-        previewEl.src = imageUrl;
-        previewEl.style.display = 'block';
-      }
-      syncModeClass();
-      updateButtons();
-      movesEl.textContent = moves;
-      timerEl.textContent = formatTime(seconds);
-      if (gameStarted && !isSolved) startTimer(); else stopTimer();
-      renderCurrentMode();
-      return;
-    }
-
-    if (data.type === 'mode') {
-      setGameMode(data.gameMode, false);
-      if (isHost) broadcast(data, conn.peer);
-      return;
-    }
-
-    if (data.type === 'move') {
-      applyMove(data.index, false);
-      if (isHost) broadcast(data, conn.peer);
-      return;
-    }
-
-    if (data.type === 'scatter_piece') {
-      const p = scatterPiecesData.find(item => item.id === data.id);
-      if (p) {
-        p.nx = data.nx;
-        p.ny = data.ny;
-        p.locked = data.locked;
-        if (!gameStarted && !isSolved) { gameStarted = true; startTimer(); }
-        moves++;
-        movesEl.textContent = moves;
-        renderScatterBoard();
-        checkScatterWin();
-      }
-      if (isHost) broadcast(data, conn.peer);
-      return;
-    }
-
-    if (data.type === 'reset') {
-      gameMode = data.gameMode || gameMode;
-      size = data.size;
-      tiles = data.tiles || [];
-      scatterPiecesData = data.scatterPiecesData || [];
-      moves = 0; seconds = 0; gameStarted = false; isSolved = false;
-      stopTimer();
-      syncModeClass();
-      updateButtons();
-      movesEl.textContent = '0';
-      timerEl.textContent = '00:00';
-      messageEl.textContent = '';
-      renderCurrentMode();
-      if (isHost) broadcast(data, conn.peer);
-      return;
-    }
-
-    if (data.type === 'photo') {
-      imageUrl = data.imageUrl;
-      previewEl.src = imageUrl;
-      previewEl.style.display = 'block';
-      messageEl.textContent = 'Foto co-op diperbarui oleh teman.';
-      renderCurrentMode();
-      if (isHost) broadcast(data, conn.peer);
-    }
-  });
-
-  conn.on('close', () => {
-    connections = connections.filter(c => c.peer !== conn.peer);
-    setCoopStatus(
-      connections.length ? `Terhubung di room ${roomCode}` : `Menunggu teman di room ${roomCode}...`,
-      connections.length > 0
-    );
-  });
+function moveTile(index) {
+  if (S.solved || S.mode !== 'grid') return;
+  const empty = S.tiles.indexOf(0);
+  if (!neighbors(empty, S.size).includes(index)) return;
+  if (conns.length && !isHost) { send({ type: 'move', round: S.round, index }); slideSound(); return; }
+  const tiles = S.tiles.slice();
+  [tiles[empty], tiles[index]] = [tiles[index], tiles[empty]];
+  slideSound();
+  commit({ tiles, solved: isOrdered(tiles) });
 }
 
-function createRoom() {
-  resetPeer();
-  isHost = true;
-  roomCode = randomRoomCode();
-  roomInputEl.value = roomCode;
-  setCoopStatus(`Membuat room ${roomCode}...`);
-  peer = new Peer(roomCode);
-  peer.on('open', () => setCoopStatus(`Room aktif: ${roomCode} — bagikan kode ini ke teman`, true));
-  peer.on('connection', conn => attachConnListeners(conn));
-  peer.on('error', err => setCoopStatus(`Gagal buat room: ${err.type || 'coba lagi'}`));
-}
-
-function joinRoom() {
-  const code = roomInputEl.value.trim().toUpperCase();
-  if (!code) { setCoopStatus('Masukkan kode room dulu.'); return; }
-  resetPeer();
-  isHost = false;
-  roomCode = code;
-  setCoopStatus(`Menghubungkan ke ${roomCode}...`);
-  peer = new Peer();
-  peer.on('open', () => {
-    const conn = peer.connect(roomCode, { reliable: true });
-    attachConnListeners(conn);
-  });
-  peer.on('error', err => setCoopStatus(`Gagal gabung: ${err.type || 'kode tidak ditemukan'}`));
-}
-
-function compressImageFile(file, maxDim = 600, quality = 0.72) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.round(img.width * scale));
-        canvas.height = Math.max(1, Math.round(img.height * scale));
-        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', quality));
-      };
-      img.onerror = reject;
-      img.src = reader.result;
-    };
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-}
-
-photoInput.addEventListener('change', async function(event) {
-  const file = event.target.files[0];
-  if (!file || !file.type.startsWith('image/')) {
-    messageEl.textContent = 'File harus berupa gambar!';
+function dropPiece(id, nx, ny, locked) {
+  const old = S.pieces[id];
+  if (S.solved || !old || old.locked) { positionPieces(); return; }
+  const pieces = S.pieces.slice();
+  pieces[id] = { id, nx, ny, locked };
+  if (conns.length && !isHost) {
+    S.pieces = pieces;
+    positionPieces();
+    if (locked) snapSound();
+    send({ type: 'piece', round: S.round, id, nx, ny, locked });
     return;
   }
-  messageEl.textContent = 'Memuat & mengompres foto...';
-  try {
-    imageUrl = await compressImageFile(file);
-    previewEl.src = imageUrl;
-    previewEl.style.display = 'block';
-    shuffleAndStart(true);
-    broadcast({ type: 'photo', imageUrl });
-    messageEl.textContent = 'Foto berhasil dimuat!';
-  } catch {
-    messageEl.textContent = 'Gagal memuat gambar!';
+  commit({ pieces, solved: pieces.every(p => p.locked) });
+}
+
+/* Host / solo: simpan perubahan lalu kirim ke teman */
+function commit(changes) {
+  applyState({ ...S, ...changes, moves: S.moves + 1, started: true });
+  send({ type: 'state', state: S });
+}
+
+/* ===== TAMPILAN ===== */
+function render() {
+  document.body.style.setProperty('--img', `url("${imageUrl}")`);
+  document.body.classList.toggle('mode-scatter', S.mode === 'scatter');
+  document.body.classList.toggle('no-numbers', !showNumbers);
+  if (S.mode !== 'scatter') closeHud();
+  document.querySelectorAll('.size-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.size) === S.size));
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === S.mode));
+  $('preview').src = imageUrl;
+  $('scatterStage').innerHTML = '';
+  $('scatterStage').classList.remove('solved');
+  $('board').innerHTML = '';
+  $('board').classList.remove('solved');
+  if (S.mode === 'grid') renderGrid(); else renderScatter();
+}
+
+function renderGrid() {
+  const board = $('board'), n = S.size;
+  if (board.children.length !== n * n) {
+    board.innerHTML = '';
+    board.style.gridTemplateColumns = `repeat(${n}, minmax(0, 1fr))`;
+    board.style.gridTemplateRows = `repeat(${n}, minmax(0, 1fr))`;
+    for (let i = 0; i < n * n; i++) board.appendChild(makeTile(i));
   }
+  board.className = `board size-${n}` + (S.solved ? ' solved' : '');
+  S.tiles.forEach((value, i) => {
+    const el = board.children[i];
+    const piece = value === 0 ? n * n - 1 : value - 1;
+    el.className = value === 0 ? 'tile empty' : 'tile';
+    el.style.backgroundSize = `${n * 100}% ${n * 100}%`;
+    el.style.backgroundPosition = `${(piece % n) * 100 / (n - 1)}% ${Math.floor(piece / n) * 100 / (n - 1)}%`;
+    el.style.setProperty('--delay', `${(Math.floor(i / n) + i % n) * 0.6 / n}s`);
+    el.firstChild.textContent = value || '';
+    el.firstChild.hidden = value === 0;
+  });
+}
+
+function makeTile(index) {
+  const el = document.createElement('div');
+  el.appendChild(document.createElement('span')).className = 'tile-number';
+  let x = 0, y = 0, down = false;
+  el.addEventListener('pointerdown', e => {
+    x = e.clientX; y = e.clientY; down = true;
+    el.setPointerCapture(e.pointerId);
+  });
+  el.addEventListener('pointerup', e => {
+    if (!down) return;
+    down = false;
+    const dx = e.clientX - x, dy = e.clientY - y;
+    const n = S.size, empty = S.tiles.indexOf(0);
+    /* Usap di kotak kosong: tarik ubin tetangga ke arah usapan */
+    if (index === empty && Math.max(Math.abs(dx), Math.abs(dy)) > 12) {
+      const step = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : -1) : (dy > 0 ? n : -n);
+      moveTile(empty + step);
+    } else {
+      moveTile(index);
+    }
+  });
+  el.addEventListener('pointercancel', () => { down = false; });
+  return el;
+}
+
+document.addEventListener('keydown', e => {
+  if (S.mode !== 'grid' || e.target.tagName === 'INPUT') return;
+  const n = S.size, empty = S.tiles.indexOf(0), r = Math.floor(empty / n), c = empty % n;
+  let target = -1;
+  if (e.key === 'ArrowUp' && r < n - 1) target = empty + n;
+  if (e.key === 'ArrowDown' && r > 0) target = empty - n;
+  if (e.key === 'ArrowLeft' && c < n - 1) target = empty + 1;
+  if (e.key === 'ArrowRight' && c > 0) target = empty - 1;
+  if (target >= 0) { e.preventDefault(); moveTile(target); }
 });
 
-// --- TIMER & UI ---
-function formatTime(sec) {
-  const m = String(Math.floor(sec / 60)).padStart(2, '0');
-  const s = String(sec % 60).padStart(2, '0');
-  return `${m}:${s}`;
+function scatterLayout() {
+  const w = window.innerWidth, h = window.innerHeight, n = S.size;
+  const piece = Math.floor(Math.min(w * 0.72, (h - 70) * 0.62, 560) / n);
+  const board = piece * n;
+  return { w, h, n, piece, board, x: (w - board) / 2, y: (h - board) / 2 };
 }
 
-function startTimer() {
-  stopTimer();
-  timerInterval = setInterval(() => {
-    seconds++;
-    timerEl.textContent = formatTime(seconds);
-  }, 1000);
-}
-
-function stopTimer() {
-  if (timerInterval !== null) { clearInterval(timerInterval); timerInterval = null; }
-}
-
-function syncModeClass() {
-  document.body.classList.toggle('mode-scatter', gameMode === 'scatter');
-  if (gameMode !== 'scatter') {
-    scatterHudEl.classList.remove('open');
-    restoreHudToCard();
-  }
-}
-
-function updateButtons() {
-  document.querySelectorAll('.size-btn').forEach(btn => {
-    btn.classList.toggle('active', Number(btn.dataset.size) === size);
+function renderScatter() {
+  const stage = $('scatterStage');
+  stage.innerHTML = '';
+  stage.className = `scatter-stage size-${S.size}` + (S.solved ? ' solved' : '');
+  stage.appendChild(document.createElement('div')).className = 'scatter-ghost';
+  S.pieces.forEach(p => {
+    const el = stage.appendChild(document.createElement('div'));
+    el.className = 'piece';
+    el.dataset.id = p.id;
+    const num = el.appendChild(document.createElement('span'));
+    num.className = 'piece-number';
+    num.textContent = p.id + 1;
+    attachDrag(el, p.id);
   });
-  document.querySelectorAll('.mode-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.mode === gameMode);
-  });
+  positionPieces();
 }
 
-function setGameMode(newMode, shouldBroadcast = false) {
-  gameMode = newMode;
-  syncModeClass();
-  updateButtons();
-  shuffleAndStart(false);
-  if (shouldBroadcast) {
-    broadcast({ type: 'mode', gameMode });
-    broadcast({ type: 'reset', gameMode, size, tiles, scatterPiecesData });
-  }
-}
-
-function setSize(newSize, shouldBroadcast = false) {
-  size = newSize;
-  updateButtons();
-  shuffleAndStart(shouldBroadcast);
-}
-
-function renderCurrentMode() {
-  if (gameMode === 'scatter') renderScatterBoard();
-  else renderGridBoard();
-}
-
-// --- MODE GRID ---
-function createSolvedTiles() {
-  const arr = [];
-  for (let i = 1; i < size * size; i++) arr.push(i);
-  arr.push(0);
-  return arr;
-}
-
-function getNeighbors(index) {
-  const neighbors = [];
-  const row = Math.floor(index / size);
-  const col = index % size;
-  if (row > 0) neighbors.push(index - size);
-  if (row < size - 1) neighbors.push(index + size);
-  if (col > 0) neighbors.push(index - 1);
-  if (col < size - 1) neighbors.push(index + 1);
-  return neighbors;
-}
-
-function getNeighborInDirection(index, dir) {
-  const row = Math.floor(index / size);
-  const col = index % size;
-  if (dir === 'up' && row > 0) return index - size;
-  if (dir === 'down' && row < size - 1) return index + size;
-  if (dir === 'left' && col > 0) return index - 1;
-  if (dir === 'right' && col < size - 1) return index + 1;
-  return -1;
-}
-
-function createScatteredPieces() {
-  const list = [];
-  for (let id = 0; id < size * size; id++) {
-    list.push({
-      id,
-      nx: Math.random() * 0.82,
-      ny: Math.random() * 0.82,
-      locked: false
+function positionPieces() {
+  const L = scatterLayout(), stage = $('scatterStage'), ghost = stage.firstChild;
+  if (!ghost) return;
+  Object.assign(ghost.style, { left: L.x + 'px', top: L.y + 'px', width: L.board + 'px', height: L.board + 'px' });
+  stage.querySelectorAll('.piece').forEach(el => {
+    const p = S.pieces[el.dataset.id];
+    if (el.classList.contains('dragging')) {
+      if (!p.locked) return;
+      el.classList.remove('dragging');
+    }
+    const col = p.id % L.n, row = Math.floor(p.id / L.n);
+    if (p.locked && !el.classList.contains('locked')) el.classList.add('locked', 'snap-pop');
+    Object.assign(el.style, {
+      width: L.piece + 'px', height: L.piece + 'px',
+      left: (p.locked ? L.x + col * L.piece : p.nx * (L.w - L.piece)) + 'px',
+      top: (p.locked ? L.y + row * L.piece : 56 + p.ny * (L.h - 56 - L.piece)) + 'px',
+      backgroundSize: `${L.board}px ${L.board}px`,
+      backgroundPosition: `${-col * L.piece}px ${-row * L.piece}px`,
+      zIndex: p.locked ? 1 : 2
     });
-  }
-  return list;
-}
-
-function shuffleAndStart(shouldBroadcast = false) {
-  tiles = createSolvedTiles();
-  let emptyIndex = tiles.indexOf(0);
-  let previousIndex = -1;
-  const steps = size === 3 ? 120 : size === 4 ? 250 : size === 8 ? 1500 : 6000;
-
-  for (let i = 0; i < steps; i++) {
-    const neighbors = getNeighbors(emptyIndex).filter(n => n !== previousIndex);
-    const next = neighbors[Math.floor(Math.random() * neighbors.length)];
-    [tiles[emptyIndex], tiles[next]] = [tiles[next], tiles[emptyIndex]];
-    previousIndex = emptyIndex;
-    emptyIndex = next;
-  }
-
-  scatterPiecesData = createScatteredPieces();
-  moves = 0; seconds = 0; gameStarted = false; isSolved = false;
-  stopTimer();
-  movesEl.textContent = '0';
-  timerEl.textContent = '00:00';
-  lockedCountEl.textContent = gameMode === 'scatter' ? `0/${size * size}` : '-';
-  messageEl.textContent = '';
-
-  renderCurrentMode();
-
-  if (shouldBroadcast) {
-    broadcast({ type: 'reset', gameMode, size, tiles, scatterPiecesData });
-  }
-}
-
-function attachTileGestures(tileEl, index) {
-  let startX = 0, startY = 0, movedBySwipe = false;
-  const threshold = size >= 16 ? 12 : 24;
-
-  tileEl.addEventListener('pointerdown', e => {
-    startX = e.clientX; startY = e.clientY; movedBySwipe = false;
   });
+  stage.classList.toggle('solved', S.solved);
+}
 
-  tileEl.addEventListener('pointermove', e => {
-    if (movedBySwipe) return;
-    const dx = e.clientX - startX;
-    const dy = e.clientY - startY;
-    if (Math.abs(dx) < threshold && Math.abs(dy) < threshold) return;
-
-    const dir = Math.abs(dx) > Math.abs(dy)
-      ? (dx > 0 ? 'right' : 'left')
-      : (dy > 0 ? 'down' : 'up');
-    const emptyIndex = tiles.indexOf(0);
-    const targetIndex = getNeighborInDirection(emptyIndex, dir);
-
-    if (index === emptyIndex && targetIndex !== -1) {
-      movedBySwipe = true;
-      applyMove(targetIndex, true);
-    } else if (getNeighbors(emptyIndex).includes(index)) {
-      movedBySwipe = true;
-      applyMove(index, true);
-    }
+let topZ = 3;
+function attachDrag(el, id) {
+  let dx = 0, dy = 0;
+  el.addEventListener('pointerdown', e => {
+    if (S.solved || S.pieces[id].locked) return;
+    dx = e.clientX - el.offsetLeft;
+    dy = e.clientY - el.offsetTop;
+    el.setPointerCapture(e.pointerId);
+    el.classList.add('dragging');
   });
-
-  tileEl.addEventListener('click', () => {
-    if (movedBySwipe) { movedBySwipe = false; return; }
-    applyMove(index, true);
+  el.addEventListener('pointermove', e => {
+    if (!el.classList.contains('dragging')) return;
+    const L = scatterLayout();
+    el.style.left = Math.max(0, Math.min(L.w - L.piece, e.clientX - dx)) + 'px';
+    el.style.top = Math.max(0, Math.min(L.h - L.piece, e.clientY - dy)) + 'px';
   });
+  const end = () => {
+    if (!el.classList.contains('dragging')) return;
+    el.classList.remove('dragging');
+    el.style.zIndex = topZ = topZ < 400 ? topZ + 1 : 3;
+    const L = scatterLayout(), x = el.offsetLeft, y = el.offsetTop;
+    const locked = Math.hypot(x - (L.x + (id % L.n) * L.piece), y - (L.y + Math.floor(id / L.n) * L.piece)) < Math.max(10, L.piece * 0.3);
+    const clamp = v => Math.max(0, Math.min(1, v || 0));
+    dropPiece(id, clamp(x / (L.w - L.piece)), clamp((y - 56) / (L.h - 56 - L.piece)), locked);
+  };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
 }
 
-function renderGridBoard() {
-  boardEl.className = `board size-${size}`;
-  boardEl.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
-  boardEl.innerHTML = '';
-  const fragment = document.createDocumentFragment();
+window.addEventListener('resize', () => { if (S.mode === 'scatter') positionPieces(); });
 
-  tiles.forEach((value, index) => {
-    const tileEl = document.createElement('div');
-    tileEl.classList.add('tile');
-    if (value === 0) {
-      tileEl.classList.add('empty');
-    } else {
-      const originalIndex = value - 1;
-      const row = Math.floor(originalIndex / size);
-      const col = originalIndex % size;
-      const posX = size === 1 ? 0 : (col / (size - 1)) * 100;
-      const posY = size === 1 ? 0 : (row / (size - 1)) * 100;
-      tileEl.style.backgroundImage = `url("${imageUrl}")`;
-      tileEl.style.backgroundSize = `${size * 100}% ${size * 100}%`;
-      tileEl.style.backgroundPosition = `${posX}% ${posY}%`;
-      if (showNumbers) {
-        const number = document.createElement('span');
-        number.className = 'tile-number';
-        number.textContent = value;
-        tileEl.appendChild(number);
-      }
-      attachTileGestures(tileEl, index);
-    }
-    fragment.appendChild(tileEl);
-  });
-
-  boardEl.appendChild(fragment);
+function updateStats() {
+  const locked = `${S.pieces.filter(p => p.locked).length}/${S.size * S.size}`;
+  $('moves').textContent = S.moves;
+  $('timer').textContent = formatTime(S.seconds);
+  $('lockedCount').textContent = S.mode === 'scatter' ? locked : '-';
+  $('scatterBadge').textContent = `${locked} · ${formatTime(S.seconds)}`;
 }
 
-function applyMove(index, shouldBroadcast) {
-  if (isSolved) return;
-  const emptyIndex = tiles.indexOf(0);
-  if (!getNeighbors(emptyIndex).includes(index)) return;
-
-  if (!gameStarted) { gameStarted = true; startTimer(); }
-  [tiles[emptyIndex], tiles[index]] = [tiles[index], tiles[emptyIndex]];
-  moves++;
-  movesEl.textContent = moves;
-  renderGridBoard();
-  checkGridWin();
-
-  if (shouldBroadcast) broadcast({ type: 'move', index });
+function formatTime(sec) {
+  return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
 }
 
-function checkGridWin() {
-  for (let i = 0; i < tiles.length - 1; i++) {
-    if (tiles[i] !== i + 1) return;
-  }
-  isSolved = true;
-  stopTimer();
-  messageEl.textContent = `🎉 Mantap! Selesai dalam ${moves} langkah (${formatTime(seconds)})!`;
-}
-
-// --- MODE SCATTER FULL-SCREEN ---
-function renderScatterBoard() {
-  scatterStageEl.innerHTML = '';
-  const rect = scatterStageEl.getBoundingClientRect();
-  const boardDim = Math.min(rect.width, rect.height) * 0.66;
-  const originX = (rect.width - boardDim) / 2;
-  const originY = (rect.height - boardDim) / 2;
-  const tileSize = boardDim / size;
-
-  const ghostEl = document.createElement('div');
-  ghostEl.className = 'scatter-ghost';
-  ghostEl.style.width = `${boardDim}px`;
-  ghostEl.style.height = `${boardDim}px`;
-  ghostEl.style.left = `${originX}px`;
-  ghostEl.style.top = `${originY}px`;
-  ghostEl.style.backgroundImage = `url("${imageUrl}")`;
-  scatterStageEl.appendChild(ghostEl);
-
-  const fragment = document.createDocumentFragment();
-  let lockedTotal = 0;
-
-  scatterPiecesData.forEach(p => {
-    const r = Math.floor(p.id / size);
-    const c = p.id % size;
-    const targetX = originX + c * tileSize;
-    const targetY = originY + r * tileSize;
-
-    let x = p.locked ? targetX : p.nx * Math.max(1, rect.width - tileSize);
-    let y = p.locked ? targetY : p.ny * Math.max(1, rect.height - tileSize);
-    if (p.locked) lockedTotal++;
-
-    const el = document.createElement('div');
-    el.className = 'piece' + (p.locked ? ' locked' : '');
-    el.style.width = `${tileSize}px`;
-    el.style.height = `${tileSize}px`;
-    el.style.backgroundImage = `url("${imageUrl}")`;
-    el.style.backgroundSize = `${boardDim}px ${boardDim}px`;
-    el.style.backgroundPosition = `${-c * tileSize}px ${-r * tileSize}px`;
-    el.style.transform = `translate(${x}px, ${y}px)`;
-    el.style.zIndex = p.locked ? '12' : '15';
-
-    if (showNumbers && size <= 8) {
-      const num = document.createElement('span');
-      num.className = 'piece-number';
-      num.textContent = p.id + 1;
-      el.appendChild(num);
-    }
-
-    if (!p.locked && !isSolved) {
-      let dragging = false, offsetX = 0, offsetY = 0;
-
-      el.addEventListener('pointerdown', e => {
-        dragging = true;
-        el.classList.add('dragging');
-        el.setPointerCapture(e.pointerId);
-        offsetX = e.clientX - x;
-        offsetY = e.clientY - y;
-        el.style.zIndex = String(20 + (Date.now() % 1000));
-      });
-
-      el.addEventListener('pointermove', e => {
-        if (!dragging) return;
-        x = Math.max(0, Math.min(rect.width - tileSize, e.clientX - offsetX));
-        y = Math.max(0, Math.min(rect.height - tileSize, e.clientY - offsetY));
-        el.style.transform = `translate(${x}px, ${y}px)`;
-      });
-
-      el.addEventListener('pointerup', () => {
-        if (!dragging) return;
-        dragging = false;
-        el.classList.remove('dragging');
-
-        const snapped = Math.hypot(x - targetX, y - targetY) <= tileSize * 0.36;
-        if (snapped) {
-          x = targetX; y = targetY;
-          p.locked = true;
-          el.classList.add('locked');
-          el.style.transform = `translate(${x}px, ${y}px)`;
-        }
-        p.nx = Math.max(0, Math.min(1, x / Math.max(1, rect.width - tileSize)));
-        p.ny = Math.max(0, Math.min(1, y / Math.max(1, rect.height - tileSize)));
-
-        if (!gameStarted) { gameStarted = true; startTimer(); }
-        moves++;
-        movesEl.textContent = moves;
-        updateScatterCounter();
-        checkScatterWin();
-
-        broadcast({ type: 'scatter_piece', id: p.id, nx: p.nx, ny: p.ny, locked: p.locked });
-      });
-    }
-
-    fragment.appendChild(el);
-  });
-
-  scatterStageEl.appendChild(fragment);
-  lockedCountEl.textContent = `${lockedTotal}/${size * size}`;
-  scatterBadgeEl.textContent = `${lockedTotal} / ${size * size} · ${formatTime(seconds)}`;
-}
-
-function updateScatterCounter() {
-  const lockedTotal = scatterPiecesData.filter(p => p.locked).length;
-  lockedCountEl.textContent = `${lockedTotal}/${size * size}`;
-  scatterBadgeEl.textContent = `${lockedTotal} / ${size * size} · ${formatTime(seconds)}`;
-}
-
-function checkScatterWin() {
-  if (!scatterPiecesData.length) return;
-  if (scatterPiecesData.every(p => p.locked)) {
-    isSolved = true;
-    stopTimer();
-    messageEl.textContent = `🎉 Mantap! Puzzle sebar selesai dalam ${moves} langkah (${formatTime(seconds)})!`;
+function runTimer() {
+  const shouldRun = S.started && !S.solved;
+  if (shouldRun && !timerId) {
+    timerId = setInterval(() => { S.seconds++; updateStats(); }, 1000);
+  } else if (!shouldRun && timerId) {
+    clearInterval(timerId);
+    timerId = null;
   }
 }
 
 function toggleNumbers() {
   showNumbers = !showNumbers;
-  renderCurrentMode();
+  document.body.classList.toggle('no-numbers', !showNumbers);
 }
 
-window.addEventListener('resize', () => {
-  if (gameMode === 'scatter') renderScatterBoard();
+const HUD_ITEMS = ['coopBox', 'uploadRow', 'preview', 'stats', 'controls', 'message'];
+function toggleHud() {
+  if ($('scatterHud').classList.toggle('open')) HUD_ITEMS.forEach(id => $('scatterHud').appendChild($(id)));
+  else closeHud();
+}
+function closeHud() {
+  $('scatterHud').classList.remove('open');
+  $('title').after(...['coopBox', 'uploadRow', 'preview', 'stats', 'board', 'controls', 'message'].map($));
+}
+
+/* ===== ANIMASI MENANG ===== */
+let confettiId = null;
+
+function hideWin() { $('winBanner').classList.remove('show'); }
+
+function stopConfetti() {
+  cancelAnimationFrame(confettiId);
+  const c = $('confettiCanvas');
+  c.getContext('2d').clearRect(0, 0, c.width, c.height);
+}
+
+/* Confetti jatuh + kembang api */
+function launchConfetti() {
+  stopConfetti();
+  const c = $('confettiCanvas'), ctx = c.getContext('2d');
+  const w = c.width = window.innerWidth, h = c.height = window.innerHeight;
+  const colors = ['#38bdf8', '#4ade80', '#facc15', '#f472b6', '#a78bfa'];
+  const pick = () => colors[Math.floor(Math.random() * colors.length)];
+  let parts = Array.from({ length: 110 }, () => ({
+    x: Math.random() * w, y: -20 - Math.random() * h * 0.5, vx: Math.random() * 3 - 1.5, vy: 2 + Math.random() * 4,
+    g: 0, life: 260, r: 5 + Math.random() * 6, rot: Math.random() * 6, color: pick()
+  }));
+  let frame = 0;
+  (function draw() {
+    if (frame % 25 === 0 && frame < 150) {
+      const x = w * (0.15 + Math.random() * 0.7), y = h * (0.15 + Math.random() * 0.4), color = pick();
+      for (let i = 0; i < 40; i++) {
+        const a = i / 40 * Math.PI * 2, v = 2 + Math.random() * 4;
+        parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 0.07, life: 55, r: 5, rot: a, color });
+      }
+    }
+    ctx.clearRect(0, 0, w, h);
+    parts = parts.filter(p => p.life-- > 0 && p.y < h + 20);
+    parts.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.vy += p.g; p.rot += 0.1;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.r / 2, -p.r / 3, p.r, p.r * 0.65);
+      ctx.restore();
+    });
+    frame++;
+    if (parts.length) confettiId = requestAnimationFrame(draw);
+  })();
+}
+
+function celebrate() {
+  winSound();
+  launchConfetti();
+  const summary = `Selesai dalam ${S.moves} langkah (${formatTime(S.seconds)})!`;
+  $('message').textContent = `🎉 Mantap! ${summary}`;
+  $('winSummary').textContent = summary;
+  const round = S.round;
+  setTimeout(() => { if (S.round === round) $('winBanner').classList.add('show'); }, 1200);
+}
+
+/* ===== FOTO ===== */
+/* Dipotong jadi persegi di tengah supaya foto tidak gepeng */
+function loadSquare(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const side = Math.min(img.width, img.height), out = Math.min(600, side);
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = out;
+      canvas.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, out, out);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL('image/jpeg', 0.75));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('gambar rusak')); };
+    img.src = url;
+  });
+}
+
+$('photoInput').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  $('message').textContent = 'Memuat foto...';
+  try {
+    imageUrl = await loadSquare(file);
+    send({ type: 'photo', imageUrl });
+    newGame();
+    $('message').textContent = 'Foto berhasil dimuat!';
+  } catch {
+    $('message').textContent = 'Gagal memuat gambar!';
+  }
 });
 
-shuffleAndStart(false);
-</script>
+/* ===== CO-OP: host jadi penentu, supaya papan semua pemain selalu sama ===== */
+function send(msg, except) {
+  conns.forEach(c => { if (c.open && c !== except) c.send(msg); });
+}
 
+function status(text, ok = false) {
+  $('coopStatus').textContent = text;
+  $('coopStatus').className = ok ? 'status-text ok' : 'status-text';
+}
+
+function resetPeer() {
+  const old = peer;
+  peer = null;
+  conns = [];
+  if (old) old.destroy();
+}
+
+function listen(conn) {
+  conn.on('open', () => {
+    conns.push(conn);
+    status(`Terhubung di room ${roomCode}` + (isHost ? ` (${conns.length + 1} pemain)` : ''), true);
+    if (isHost) {
+      conn.send({ type: 'photo', imageUrl });
+      conn.send({ type: 'state', state: S });
+    }
+  });
+  conn.on('data', msg => {
+    if (!msg) return;
+    if (msg.type === 'photo' && typeof msg.imageUrl === 'string' && msg.imageUrl.startsWith('data:image/') && !msg.imageUrl.includes('"')) {
+      imageUrl = msg.imageUrl;
+      render();
+      if (isHost) send(msg, conn);
+    } else if (msg.type === 'state' && msg.state && SIZES.includes(msg.state.size)) {
+      applyState(msg.state);
+      if (isHost) send(msg, conn);
+    } else if (isHost && msg.round === S.round) {
+      if (msg.type === 'move') moveTile(msg.index);
+      if (msg.type === 'piece') {
+        if (S.pieces[msg.id] && !S.pieces[msg.id].locked) dropPiece(msg.id, msg.nx, msg.ny, msg.locked);
+        else conn.send({ type: 'state', state: S });
+      }
+    }
+  });
+  conn.on('close', () => {
+    conns = conns.filter(c => c !== conn);
+    if (!peer) return;
+    if (isHost) status(conns.length ? `Terhubung di room ${roomCode} (${conns.length + 1} pemain)` : `Menunggu teman di room ${roomCode}...`, conns.length > 0);
+    else status('Koneksi ke host terputus. Lanjut main solo.');
+  });
+}
+
+function openPeer(id, onOpen) {
+  if (!window.Peer) { status('Co-op butuh internet (PeerJS gagal dimuat).'); return; }
+  resetPeer();
+  peer = id ? new Peer(id) : new Peer();
+  peer.on('open', onOpen);
+  peer.on('connection', listen);
+  peer.on('error', err => status(err.type === 'peer-unavailable' ? 'Kode room tidak ditemukan.' : `Gagal terhubung: ${err.type}`));
+}
+
+function createRoom() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  roomCode = 'PUZ-' + Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+  isHost = true;
+  $('roomInput').value = roomCode;
+  status(`Membuat room ${roomCode}...`);
+  openPeer(PEER_PREFIX + roomCode, () => status(`Room aktif: ${roomCode} — bagikan kode ini ke teman`, true));
+}
+
+function joinRoom() {
+  const code = $('roomInput').value.trim().toUpperCase();
+  if (!code) { status('Masukkan kode room dulu.'); return; }
+  roomCode = code;
+  isHost = false;
+  status(`Menghubungkan ke ${code}...`);
+  openPeer(null, () => listen(peer.connect(PEER_PREFIX + code, { reliable: true })));
+}
+
+newGame();
+</script>
 </body>
 </html>
